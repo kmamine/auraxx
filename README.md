@@ -36,6 +36,9 @@ Every number on screen is traceable back to the measurement that produced it.
 - [Screenshots](#screenshots)
 - [Tech stack](#tech-stack)
 - [Architecture](#architecture)
+- [Request flow](#request-flow)
+- [Measurement → recommendation DAG](#measurement--recommendation-dag)
+- [Data model](#data-model)
 - [Calibrated against real photos, not guessed](#calibrated-against-real-photos-not-guessed)
 - [Explore the code](#explore-the-code)
 - [Running locally](#running-locally)
@@ -161,18 +164,191 @@ structure:
   every recommendation is traceable back to the measurement it's
   grounded in.
 
-```
- photo upload                                         generated report
- ───────────── ▶ validate ▶ extract landmarks ▶  DAG engine  ▶ ──────────────
-  (presigned      + pose       + skin/hair/eye    ┌─────────┐   measurements +
-   MinIO PUT)      guard       patch sampling      │ Layer A │   recommendations,
-                                                    │  then   │   each traceable
-                                                    │ Layer B │   to its inputs
-                                                    └─────────┘
+```mermaid
+flowchart LR
+    Browser["Next.js Frontend"]
+
+    subgraph Auth["Self-hosted Supabase (separate stack)"]
+        Kong["Kong Gateway"]
+        GoTrue["GoTrue Auth"]
+        AuthDB[("Supabase Postgres")]
+    end
+
+    subgraph App["Application"]
+        API["FastAPI"]
+        Redis[("Redis\nqueue")]
+        Worker["arq Worker"]
+        DB[("Domain\nPostgres")]
+        MinIO[("MinIO\n(S3-compatible)")]
+    end
+
+    Browser -- "signup / login" --> Kong --> GoTrue --> AuthDB
+    Browser -- "JWT (Authorization header,\nverified via shared secret —\nno network call to Supabase)" --> API
+    Browser -- "PUT raw photo bytes\n(presigned URL, never via API)" --> MinIO
+    API <--> DB
+    API -- "enqueue job" --> Redis
+    Redis -- "dequeue job" --> Worker
+    Worker <--> MinIO
+    Worker <--> DB
 ```
 
 Full details, including every calibration decision and the real bugs
 found along the way, are logged in [CLAUDE.md](CLAUDE.md).
+
+<br>
+
+## Request flow
+
+The upload → worker → report path, from the client's first request to
+the final poll — presigned MinIO PUT so raw photo bytes never transit
+the API, and a three-stage worker chain so a failure in one stage
+(photo validation vs. landmark extraction vs. the DAG itself) doesn't
+require redoing the others:
+
+```mermaid
+sequenceDiagram
+    actor Client
+    participant API as FastAPI
+    participant S3 as MinIO
+    participant Q as Redis Queue
+    participant W as arq Worker
+    participant DB as Postgres
+
+    Client->>API: POST /analysis-sessions
+    API->>DB: create AnalysisSession + PhotoUpload row(s)
+    API-->>Client: session_id + presigned upload URL(s)
+
+    Client->>S3: PUT photo bytes (direct — bypasses API)
+    Client->>API: POST /photos/{id}/complete
+    API->>Q: enqueue validate_photo_task
+    API-->>Client: 202 Accepted
+
+    Q->>W: validate_photo_task
+    W->>S3: download photo
+    W->>W: resolution, blur,<br/>face-count, pose checks
+    alt frontal valid AND no other photo still pending
+        W->>Q: enqueue extract_landmarks_task
+    end
+
+    Q->>W: extract_landmarks_task
+    W->>S3: download photo(s)
+    W->>W: MediaPipe landmarks +<br/>skin/hair/eye patch sampling
+    W->>DB: save LandmarkSet
+    W->>Q: enqueue run_measurement_recommendation_dag_task
+
+    Q->>W: run_measurement_recommendation_dag_task
+    W->>W: registry.run() — Layer A, then Layer B
+    W->>DB: save Measurements, Recommendations, Report
+
+    loop poll every 2s
+        Client->>API: GET /analysis-sessions/{id}/report
+        API->>DB: fetch Report
+        API-->>Client: 404 until ready, then 200 + report JSON
+    end
+```
+
+<br>
+
+## Measurement → recommendation DAG
+
+A representative slice of the real graph (24 nodes total) — Layer A
+measurements derive only from the shared `LandmarkSet`; Layer B
+recommendations consume a declared subset of Layer A outputs (never raw
+landmarks directly) plus, for a few, a client-stated preference. The
+engine validates this at import time (no missing deps, no cycles) and
+populates each recommendation's traceability automatically from its
+declared dependencies:
+
+```mermaid
+flowchart TD
+    LS[("LandmarkSet<br/>points + skin/hair/eye patches")]
+
+    LS --> FS["1.1 face_shape"]
+    LS --> JS["1.3 jaw_shape"]
+    LS --> SY["1.5 symmetry<br/><i>internal only</i>"]
+    LS --> CH["1.7 chin"]
+    LS --> HD["3.1 hair_density"]
+    LS --> FH["1.2 forehead_ratio"]
+    LS --> CB["1.4 cheekbone"]
+    LS --> AC["2.2 acne"]
+    LS --> HP["2.3 hyperpigmentation"]
+    LS --> RD["2.4 redness"]
+    LS --> TX["2.5 skin_texture"]
+    LS --> UE["2.6 under_eye"]
+    LS --> ST["2.1 skin_tone"]
+    LS --> HC["2.8 hair_color"]
+    LS --> EC["2.9 eye_color"]
+
+    FS & JS & SY & CH & HD --> BD["4.1 beard_shape"]
+    FS & FH & CB --> GL["5.1 glasses_frames"]
+    AC & HP & RD & TX & UE --> SK["2.7 skincare_routine"]
+    ST & HC & EC --> CP["6.1 color_palette"]
+
+    classDef internal fill:#4a4a4a,color:#fff,stroke:#333;
+    class SY internal
+```
+
+<br>
+
+## Data model
+
+```mermaid
+erDiagram
+    AnalysisSession ||--o{ PhotoUpload : has
+    AnalysisSession ||--o{ LandmarkSet : has
+    AnalysisSession ||--o{ Measurement : has
+    AnalysisSession ||--o{ Recommendation : has
+    AnalysisSession ||--|| Report : has
+
+    AnalysisSession {
+        uuid id PK
+        uuid user_id
+        jsonb client_preferences
+        timestamp created_at
+    }
+    PhotoUpload {
+        uuid id PK
+        uuid analysis_session_id FK
+        string capture_context "frontal | profile"
+        string status "pending | valid | rejected"
+        string object_storage_key
+        timestamp retain_until
+        timestamp purged_at "null until retention purge runs"
+    }
+    LandmarkSet {
+        uuid id PK
+        uuid analysis_session_id FK
+        jsonb points
+        jsonb skin_samples "CIELAB + texture per patch"
+        float face_width_reference
+    }
+    Measurement {
+        uuid id PK
+        uuid analysis_session_id FK
+        string variable_id "e.g. 1.1_face_shape"
+        jsonb raw_value
+        jsonb display_value "null if internal_only"
+        string visibility "public | internal_only"
+    }
+    Recommendation {
+        uuid id PK
+        uuid analysis_session_id FK
+        string recommendation_id
+        jsonb output
+        jsonb input_measurement_ids "traceability, auto-populated"
+    }
+    Report {
+        uuid id PK
+        uuid analysis_session_id FK
+        jsonb rendered_content "public measurements + recommendations only"
+        timestamp generated_at
+    }
+```
+
+`ConsentRecord` (not pictured) lives alongside these in the same
+domain Postgres, keyed by the Supabase `user_id` as a plain UUID column
+— no FK, since Supabase's own auth data is a physically separate
+database.
 
 <br>
 
