@@ -1,0 +1,352 @@
+# CLAUDE.md — Project Guidance
+
+## Project
+
+An AI-assisted styling, grooming, and skincare recommendation platform. Users
+(clients of a beautician/stylist business) upload photos; the system extracts
+facial measurements and skin-condition indicators, then produces concrete,
+actionable recommendations: haircut, beard shape, glasses frames, color
+palette (clothing/makeup), skincare routine, and grooming adjustments.
+
+Every measurement in this system exists because it maps to
+a concrete recommendation a client can act on. 
+
+Goal is to make an automated version of: !(https://www.qoves.com/)[https://www.qoves.com/]
+
+## Core Product Principles
+
+1. **Every measurement pairs with a recommendation.** No bare scores
+   presented as a standalone verdict. A jaw-shape classification always ships
+   with "here's the beard shape that works with this," never just a label
+   or number sitting on its own.
+2. **Correlational, not diagnostic, language.** Recommendations are framed as
+   "this tends to work well with X" or "commonly recommended for Y," not
+   "you have a flaw" or "this is wrong with your face." The underlying
+   research (symmetry/proportion literature) is about population-level
+   correlations with style fit, not individual medical or aesthetic verdicts.
+3. **categories without an actionable output.** Every measurement in
+   this system — including ear shape, chin projection, and nose profile —
+   is here because it maps to a concrete recommendation (earring style,
+   beard fullness, contouring). Nothing is measured just to describe bone
+   structure with no action attached; see `SPEC.md` for the mapping per
+   variable.
+4. **Transparency over "trust me."** Every recommendation should be
+   traceable to the measurement that produced it. Users can see the
+   underlying number/classification if they want it — it's just never
+   presented detached from what to do about it.
+5. **Age gate: 18+.** No accounts, analysis, or reports for anyone under 18.
+   This is non-negotiable regardless of feature scope.
+7. **Skin/health-adjacent findings stay descriptive** Acne,
+   redness, hyperpigmentation, etc. are described in plain consumer terms
+   ("visible redness in the cheek area") with product/routine suggestions —
+   never phrased as a medical diagnosis. Include a standing note recommending
+   dermatologist consultation for anything persistent or severe.
+
+
+## How Claude Code should work on this repo
+
+- See `SPEC.md` for the full variable-by-variable computational definitions.
+- See the architecture plan at
+  `C:\Users\kerko\.claude\plans\the-repo-and-complete-modular-feigenbaum.md`
+  for the full system design, phased build roadmap, and rationale behind
+  the structure below.
+
+## Commands
+
+Python (backend API, pipeline, workers) — from the repo root, after
+`pip install -e ".[dev]"`:
+- `uvicorn apps.api.app.main:app --reload` — run the API locally.
+- `arq workers.worker.WorkerSettings` — run the background worker locally.
+- `pytest` — run the Python test suite (currently `services/pipeline/tests/`).
+- `ruff check .` — lint.
+- `python scripts/smoke_test_pipeline.py [n]` — run the real pipeline
+  (MediaPipe extraction + full DAG, not synthetic fixtures) against
+  photos in `data/test-photos/`; needs `mediapipe`/`opencv-python-headless`
+  installed (heavy, not in the default dev install). See that folder's
+  `NOTICE.md` for the bundled sample photo set's provenance/license.
+- `cd apps/api && alembic upgrade head` — apply DB migrations (domain
+  tables only — Supabase's `auth.users` has its own migrations, see
+  `infra/supabase/`). `alembic revision --autogenerate -m "..."` after
+  changing `apps/api/app/models.py`, then read the generated file before
+  applying — autogenerate doesn't catch everything.
+- `python scripts/smoke_test_api_flow.py [path/to/photo.jpg]` — exercises
+  the real upload → worker → report HTTP flow end-to-end (needs
+  Postgres/Redis/MinIO up, migrations applied, and a real
+  `arq workers.worker.WorkerSettings` process running — see the script's
+  docstring, including the host-vs-docker-hostname env var override
+  needed when running any of this from the host rather than inside the
+  Docker network).
+- `python scripts/run_retention_purge.py` — runs the photo retention/purge
+  job (`workers/retention.py`) once, synchronously, without waiting for
+  its daily arq cron schedule or needing a running worker process. Same
+  host-vs-docker-hostname env var override applies.
+
+Frontend (`apps/web`) — after `npm install`:
+- `npm run dev` — run the Next.js dev server.
+- `npm run build` — production build.
+- `npm run lint` — lint.
+
+Local infra — from `infra/` (after copying `.env.example` to `.env`):
+- `docker compose up` — Postgres, Redis, MinIO, API, and worker together.
+
+Auth (self-hosted Supabase, vendored in `infra/supabase/` — a separate
+docker-compose project, not merged into the one above). **Fully stood up
+and verified live** — see the Architecture section below for what that
+covered:
+- First time only: `cd infra/supabase`, copy `.env.example` to `.env`, run
+  `sh utils/generate-keys.sh --update-env` (add-new-auth-keys.sh is
+  optional — only needed for the newer asymmetric/opaque key system; the
+  legacy HS256 `ANON_KEY`/`JWT_SECRET` pair it generates is sufficient for
+  the `apikey`-header flow this repo actually uses). Then copy the
+  generated `JWT_SECRET` into `infra/.env`'s `SUPABASE_JWT_SECRET` — they
+  must be identical, and generating keys does not do this for you. For
+  local testing without real SMTP, also flip `ENABLE_EMAIL_AUTOCONFIRM=true`
+  in `infra/supabase/.env` (stays `false` — real confirmation email — in
+  any environment with real SMTP configured).
+- `docker compose -f infra/supabase/docker-compose.yml up -d` — Kong,
+  GoTrue (Auth), PostgREST, Realtime, Storage, Studio, and Supabase's own
+  Postgres. **On a cold start, the `db` container's first-boot migration
+  set is large enough (400+ statements — Supabase's own built-in
+  migrations, not just ours) that it can still be initializing when
+  `docker compose` first checks dependent services' `service_healthy`
+  condition; those dependents (`auth`, `rest`, `realtime`, `storage`,
+  `meta`, `pooler`) then fail with "dependency failed to start" even
+  though nothing is actually wrong.** Just re-run `docker compose up -d`
+  once `db` itself shows healthy (`docker compose ps`) — the dependents
+  start cleanly the second time. Confirmed live, not theoretical.
+- Studio dashboard: `http://localhost:8010` (port remapped from the
+  upstream default 8000, which collides with `apps/api` — see
+  `infra/supabase/.env.example`).
+
+Frontend env setup — copy `apps/web/.env.example` to `apps/web/.env.local`
+and fill in `NEXT_PUBLIC_SUPABASE_ANON_KEY` from `infra/supabase/.env`'s
+`ANON_KEY` (generated by `generate-keys.sh` above) — every Supabase Auth
+call needs it (Kong's `key-auth` plugin rejects requests without it, see
+the Architecture section below). Without the full Supabase stack running,
+signup/login won't work, but `/upload`'s report flow against `apps/api`
+doesn't need Supabase running at all beyond a validly-signed JWT.
+
+## Architecture
+
+Monorepo. Two-layer measurement/recommendation DAG mirrors `SPEC.md`'s own
+structure — the split matters, don't blur it when adding a variable:
+
+- **Layer A — measurement nodes** (`services/pipeline/measurements/`, one
+  module per SPEC §1-3 variable). Derive only from the shared `LandmarkSet`
+  built in `services/pipeline/landmarks/`. Never depend on another
+  measurement node. Each declares a `visibility` (`public` /
+  `internal_only`) — this is how "never display raw symmetry %, no numeric
+  age/masc-fem score" (principle 4, and SPEC.md's "do NOT display" table)
+  is enforced structurally rather than left to frontend convention: see
+  `apps/api/app/schemas.py` for the internal-vs-public type split, and
+  `apps/api/app/models.py`'s `Measurement.raw_value`/`display_value` split.
+- **Layer B — recommendation nodes** (`services/pipeline/recommendations/`,
+  one module per SPEC §4-6 rule). Consume a declared subset of Layer A
+  outputs only (never raw photos/landmarks) plus, for a few variables
+  (SPEC 6.1a/6.2), an optional client-provided preference.
+- **`services/pipeline/engine/registry.py`** is the DAG orchestrator both
+  layers register into (`@registry.register(id=..., kind=..., requires=...)`).
+  It validates the graph (no missing deps, no cycles, no Layer A → Layer A
+  dependency) and runs nodes in topological order, populating each
+  Recommendation's `input_measurement_ids` automatically from `requires` —
+  this is what makes traceability (principle 4) automatic instead of
+  something every module author has to wire up by hand. Adding a new SPEC
+  variable = adding one module with a `requires` declaration; the
+  orchestrator doesn't change. `apps/api/app/main.py` validates the graph
+  at API startup so a malformed DAG fails fast at boot, not at request time.
+- **`apps/api/`** is a thin FastAPI layer over the pipeline package —
+  routers, auth/age-gate dependencies (`app/deps.py`), and the
+  internal/public schema split. It does not contain measurement or
+  recommendation logic itself.
+- **The upload → report flow is implemented for real**, not stubbed, and
+  verified against live Postgres/Redis/MinIO + a real arq worker (see
+  `scripts/smoke_test_api_flow.py`):
+  `POST /analysis-sessions` (creates the session + PhotoUpload rows,
+  returns a presigned MinIO PUT URL per requested capture context) →
+  client uploads bytes directly to that URL (never through the API) →
+  `POST /analysis-sessions/{id}/photos/{id}/complete` enqueues
+  `validate_photo_task` → each worker task enqueues the next
+  (`validate_photo_task` → `extract_landmarks_task` →
+  `run_measurement_recommendation_dag_task`) via `ctx["redis"]`, so a
+  failure in one stage doesn't require redoing the others → the last task
+  persists Measurement/Recommendation rows and assembles a `Report`, whose
+  `rendered_content` is a `ReportPublic.model_dump()` (only
+  `visibility=public` measurements included — the belt-and-suspenders
+  filter from the architecture plan section 7, enforced in
+  `workers/worker.py`, not just at the schema layer) → client polls
+  `GET /analysis-sessions/{id}/report` (404 until ready). The
+  "upload complete" step is a client-called endpoint, not an S3 event
+  webhook — simpler for local MinIO dev, revisit if a client that never
+  calls back becomes a real problem. Worker tasks offload blocking CV/DB
+  calls via `asyncio.to_thread` rather than a proper async DB
+  driver/process pool — fine for Phase 1 throughput, revisit if it
+  becomes a bottleneck.
+- **Alembic migrations live in `apps/api/alembic/`**, targeting only our
+  domain tables (`apps/api/app/models.py` → `Base.metadata`) — Supabase's
+  `auth.users` etc. have their own migrations inside `infra/supabase/`,
+  entirely separate. `apps/api/alembic/env.py` pulls `sqlalchemy.url` from
+  `Settings` (so it stays in sync with `infra/.env`) rather than a
+  hardcoded value in `alembic.ini`.
+- **Host-vs-container hostnames**: `infra/.env`'s `DATABASE_URL`/
+  `REDIS_URL`/`S3_ENDPOINT_URL` use Docker service names (`postgres`,
+  `redis`, `minio`) that only resolve *inside* the `infra/docker-compose.yml`
+  network. Running `alembic`, `pytest`-adjacent scripts, the API, or a
+  worker directly on the host (not in a container) needs those three
+  overridden to `localhost` — real environment variables take precedence
+  over `infra/.env` in `apps/api/app/config.py`'s `Settings`, so exporting
+  them before the command is enough; see `scripts/smoke_test_api_flow.py`'s
+  docstring for the exact values.
+- **Auth is fully self-hosted Supabase** (`infra/supabase/`, vendored
+  ~as-is from the official `supabase/supabase` `docker/` bundle — don't
+  hand-edit the vendored files beyond what's already changed; re-vendor
+  instead of drifting). It runs as its own docker-compose project with
+  its own Postgres (identity/credentials only — never our domain data).
+  `apps/api` never talks to it over the network on the request path: it
+  verifies GoTrue-issued JWTs directly with a shared secret
+  (`apps/api/app/deps.py`, `SUPABASE_JWT_SECRET`), reading `date_of_birth`
+  straight out of the token's `user_metadata` claim. The 18+ gate
+  (principle 5) has two independent enforcement layers: a Postgres
+  "before user created" hook (`infra/supabase/volumes/db/age_gate_hook.sql`)
+  refuses account creation outright — the earliest possible point — and
+  `require_adult_verified_user` re-checks on every photo-touching route as
+  defense in depth. `ConsentRecord` (audit trail) lives in *our* domain
+  Postgres, not Supabase's, referencing the Supabase user id as a plain
+  UUID column (no FK — it's a different physical database). Written by
+  `POST /consent` (`apps/api/app/routers/consent.py`) — the frontend calls
+  it right after a successful signup, so the consent checkbox in the UI
+  actually persists something rather than being decorative.
+- **`apps/web/` (Next.js, App Router) is a real, wired frontend**, not a
+  placeholder: `/signup` and `/login` call self-hosted Supabase Auth
+  directly through Kong (`apps/web/lib/auth.ts`) — never through
+  `apps/api`, matching the backend's own auth split — while `/upload`
+  drives the real ingestion flow (`apps/web/lib/api.ts`): create session →
+  PUT the photo straight to the presigned MinIO URL → mark complete → poll
+  `GET .../report`. `ReportView` (`apps/web/app/upload/ReportView.tsx`)
+  renders each recommendation with an expandable "Why?" that resolves
+  `input_measurement_ids` back to their `display_value`s — principle 4
+  (traceability) as an actual UI feature, not just a data-model property;
+  an id with no matching public measurement (e.g. `1.5_symmetry`) renders
+  as "internal measurement (not displayed)" rather than silently
+  disappearing.
+  **Verified in a real browser** (Playwright + Chromium, driven headlessly
+  — no browser extension/MCP bridge was available, so this repo's actual
+  verification path is a throwaway Playwright script against the running
+  dev stack, not committed since it's a one-off harness rather than a
+  maintained test suite): full signup-error → login-error →
+  seeded-auth-upload → poll → report → expand-"Why?" flow, screenshotted
+  at each step. This is what caught the one real bug in this feature:
+  **`apps/api` had no CORS middleware**, so every browser-originated
+  request from `apps/web` was blocked by the browser itself — invisible to
+  every earlier test in this repo (`TestClient`, Node `fetch` scripts,
+  curl) because CORS is a browser-only enforcement, not a server-side
+  check. Fixed in `apps/api/app/main.py` via `CORSMiddleware`, origins
+  from `Settings.cors_allowed_origins` (comma-separated, defaults cover
+  Next's dev-server fallback ports 3000/3001). **Lesson: HTTP-client-level
+  testing (Python, Node scripts, `TestClient`) cannot catch CORS bugs —
+  only a real browser can.** Also fixed in the same pass: `VARIABLE_LABELS`
+  was missing an entry for `1.5_symmetry`, so the "Why?" panel showed the
+  raw id instead of "Facial symmetry" (the *value* was already correctly
+  hidden — this was a label gap, not a leak).
+  **Since then, the live Supabase stack has also been verified**, closing
+  the gap above: real `generate-keys.sh` secrets, all 11 containers
+  healthy (see the `db`-first-boot gotcha in Commands), and a Playwright
+  run through the actual `/signup` and `/login` pages against that live
+  stack — real signup → real session → log out → log back in with the
+  same credentials → full upload → worker → report cycle, all real, no
+  seeded tokens. Confirmed directly via `curl` beforehand too: an
+  under-18 signup gets refused by the Postgres hook with the exact
+  configured message (`403`, "This service is restricted to users 18 and
+  older."), an adult signup succeeds and the resulting JWT has exactly
+  the shape `apps/api/app/deps.py` assumes (`aud: "authenticated"`,
+  `user_metadata.date_of_birth`) — those assumptions were guesses when
+  first written and are now confirmed against real GoTrue output. No
+  application-code bugs surfaced in this pass — every issue was a local
+  dev-environment/orchestration one (the `db` startup race above; a
+  stray Next.js process left over from an earlier session holding port
+  3000 and a lock on `.next/trace`, unrelated to this feature).
+- **Photo retention/purge is implemented** (`workers/retention.py`) —
+  closes the architecture plan §7 gap that existed since Phase 0 (the
+  `retain_until` timestamp was on `PhotoUpload` from the start, but
+  nothing ever acted on it). Deletes the S3 object once
+  `retain_until` has passed, and — once every photo in a session is
+  purged — also clears that session's `LandmarkSet.points` to `{}`
+  (landmark coordinates are biometric identifiers even without the
+  source image). DB rows are kept as an audit trail (upload/purge
+  timestamps); only the sensitive payloads are deleted. Wired as an arq
+  cron job (`WorkerSettings.cron_jobs`, daily at 03:00) and also directly
+  callable (`scripts/run_retention_purge.py`, or `enqueue_job` — it's in
+  `functions` too, not just `cron_jobs`). **Real bug found and fixed via
+  real-infra testing**: the first version silently purged zero landmark
+  sets, ever — `apps/api/app/db.py`'s `SessionLocal` is `autoflush=False`,
+  so the "are all of this session's photos purged yet" count query inside
+  the same function ran *before* the just-made `photo.purged_at = now`
+  assignments were visible to it, always counting the photo as
+  not-yet-purged. Fixed with an explicit `db.flush()` between the two
+  loops. Verified against real Postgres + MinIO: an expired photo gets
+  its object deleted and both rows correctly marked; a not-yet-expired
+  photo in the same run is left untouched; re-running with nothing left
+  to purge is a clean no-op.
+- **Phase 1 is implemented for real** (not stubs): face shape (1.1),
+  forehead ratio (1.2), jaw shape (1.3), cheekbone (1.4), symmetry (1.5),
+  beard shape (4.1), and glasses frames (5.1) — pure-geometry rule-based
+  classifiers with real threshold logic, unit-tested against synthetic
+  `LandmarkSet`s in `services/pipeline/tests/` (no CV runtime needed for
+  these tests). Hair density (3.1) is a deliberate placeholder (always
+  returns "medium", flagged via `raw_value["placeholder"]`) until Phase 4's
+  trained classifier exists — needed so 4.1's graph is computable now.
+  **CALIBRATION STATUS (updated after real-photo testing + landmark
+  visual verification — see `data/test-photos/`, 130 synthetic faces,
+  MIT-licensed, see NOTICE.md for provenance):** `forehead_ratio` and
+  `cheekbone` bands were rebased on real output (30-photo batch) after the
+  original SPEC-derived numbers put 100% of real photos in a single band
+  each — see the CALIBRATION NOTE comments in those two files. `face_shape`
+  was tested and found skewed (25/30 "heart", zero of 5 other categories);
+  rather than threshold-patch it blind, the landmark indices were visually
+  verified by overlaying them on real photos (draw each named point +
+  index number on the image, cross-check against MediaPipe's own
+  `FACE_LANDMARKS_FACE_OVAL` contour) — this found a real bug:
+  `TEMPLE_LEFT/RIGHT` (mediapipe_points.py) sat almost on top of
+  `CHEEKBONE_LEFT/RIGHT`, both near the ear, so forehead_width ≈
+  cheek_width always. Fixed (127/356 → 21/251, verified numerically
+  narrower than cheek width across 15 photos, matching real anthropometry).
+  Re-tested: face_shape distribution shifted to 27/30 "oval", 2/30
+  "diamond", 1/30 "heart" — far more plausible for a curated/idealized
+  synthetic face set. `jaw_corner_left/right`, `cheekbone_left/right`,
+  `forehead_top`, and `chin` were all visually confirmed correctly placed
+  in the same pass — not changed. Square/round/triangle/oblong remain
+  unreached in this sample (jaw_width still runs ~75-85% of cheek/forehead
+  width) but that now looks like real dataset composition (SFHQ curation
+  bias) rather than a landmark bug, since the jaw landmarks check out
+  visually — left as an open question, not patched. `jaw_shape` and
+  `symmetry` showed reasonable variety throughout and were never changed.
+  All of this is n=15-30 from one curated synthetic dataset — real
+  evidence, but still thin; re-validate against a larger, demographically
+  varied, ideally real-camera-photo batch before trusting any of it in
+  production, per SPEC.md's own "tunable per demographic calibration data"
+  caveat.
+- Everything past Phase 1 (SPEC §1.6+, §2, §6, and the real 3.1 classifier)
+  is still a stub raising `NotImplementedError` with a pointer to its
+  phase — see the architecture plan's phased roadmap before implementing
+  one out of order.
+- `services/pipeline/landmarks/extractor.py` and
+  `services/pipeline/validation/photo_quality.py` use MediaPipe's **Tasks
+  API** (`mp.tasks.vision.FaceLandmarker` / `FaceDetector`), not the
+  legacy `mp.solutions` API — real-environment testing found `mp.solutions`
+  doesn't exist at all in the installed mediapipe (1.0.0); an earlier
+  version of this code targeted it on a stale assumption and crashed
+  immediately. Model assets (`.task`/`.tflite`) aren't vendored in the repo
+  (multi-MB binaries) — `services/pipeline/landmarks/model_cache.py`
+  downloads and caches them on first use from Google's public model
+  storage; prefer pre-fetching in the Docker image build for production so
+  container startup doesn't need outbound network access. Also: OpenCV's
+  bundled Haar cascade (`cv2.data.haarcascades`) was tried first for face
+  counting and doesn't work — `opencv-python-headless` doesn't reliably
+  ship the cascade XML files (confirmed empty on a real install) — don't
+  reintroduce that approach.
+- `extractor.py`/`model_cache.py` are deliberately **not** imported by
+  `services/pipeline/landmarks/__init__.py`, so that package (and anything
+  built on `landmarks.types`) stays importable without pulling in
+  mediapipe/opencv — import the extractor explicitly where actually needed.
+  Same reasoning kept `services/pipeline/measurements/`/`recommendations/`
+  CV-dependency-free — all Phase 1 unit tests run against synthetic
+  `LandmarkSet`s with zero MediaPipe/OpenCV install required.

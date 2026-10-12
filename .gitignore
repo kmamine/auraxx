@@ -1,0 +1,47 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+
+# Node
+node_modules/
+.next/
+out/
+
+# Env — never commit real secrets/connection strings
+.env
+.env.local
+.env.old
+infra/.env
+*.env.old
+
+# OS
+.DS_Store
+Thumbs.db
+*.stackdump
+
+# IDE
+.vscode/
+.idea/
+
+# Claude Code local runtime state (lock files etc.) — not shared project
+# config, nothing here currently worth versioning
+.claude/
+
+# Local dev fixtures — never real client photos, see the architecture
+# plan section 3 (/data is for synthetic/sample fixtures only).
+# NOTICE.md files (dataset provenance/license documentation) are tracked
+# even though the actual photos/annotations under the same folders aren't.
+# gitignore can't re-include a deep file through an ignored ancestor
+# directory in one shot — each level has to be un-ignored explicitly.
+/data/*
+!/data/.gitkeep
+!/data/test-photos/
+/data/test-photos/*
+!/data/test-photos/*/
+/data/test-photos/*/*
+!/data/test-photos/*/NOTICE.md
