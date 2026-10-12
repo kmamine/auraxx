@@ -1,7 +1,10 @@
-"""End-to-end proof that the full Phase 1 graph (all registered §1-3
-measurement modules + §4-5 recommendation modules) runs through
+"""End-to-end proof that the full registered graph (§1-3 measurement
+modules + §4-5 recommendation modules, including the Phase 2 additions
+and the intentionally-stubbed 1.6_ear_shape) runs through
 services.pipeline.engine.registry against one synthetic LandmarkSet, with
-traceability and the public/internal visibility split both holding.
+traceability, the public/internal visibility split, and the registry's
+per-node fault tolerance (a stub's NotImplementedError doesn't take down
+the rest of the report) all holding.
 """
 
 from __future__ import annotations
@@ -23,10 +26,25 @@ def test_full_phase1_graph_runs_end_to_end():
         "1.3_jaw_shape",
         "1.4_cheekbone",
         "1.5_symmetry",
+        "1.7_chin",
+        "1.8_nose_profile",
         "3.1_hair_density",
     }
     assert expected_measurement_ids <= measurements_out.keys()
     assert {"4.1_beard_shape", "5.1_glasses_frames"} <= recommendations_out.keys()
+
+    # 1.6_ear_shape is a deliberate stub (NotImplementedError, see
+    # ear_shape.py) — it must be absent from the output, not crash run().
+    assert "1.6_ear_shape" not in measurements_out
+
+    # No profile photo in this fixture -> nose_profile/chin's profile-only
+    # fields report "not assessed" rather than raising or guessing.
+    assert measurements_out["1.8_nose_profile"].display_value["category"] == (
+        "not assessed (no profile photo provided)"
+    )
+    assert measurements_out["1.7_chin"].display_value["projection"] == (
+        "not assessed (no profile photo provided)"
+    )
 
     # Internal-only enforcement: symmetry never carries a public display_value.
     symmetry_result = measurements_out["1.5_symmetry"]

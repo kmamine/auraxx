@@ -7,9 +7,12 @@ call — the DAG orchestrator and traceability plumbing don't change.
 
 from . import (  # noqa: F401  (imported for registration side-effects)
     cheekbone,
+    chin,
+    ear_shape,
     face_shape,
     forehead_ratio,
     hair_density,
     jaw_shape,
+    nose_profile,
     symmetry,
 )

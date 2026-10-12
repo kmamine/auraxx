@@ -13,6 +13,14 @@ a concrete recommendation a client can act on.
 
 Goal is to make an automated version of: !(https://www.qoves.com/)[https://www.qoves.com/]
 
+**This is a portfolio/skills-demonstration project, not a commercial
+product being sold.** That relaxes dataset-licensing strictness for
+dev/testing (a real research dataset with real people is acceptable if
+clearly documented — see the AFLW2000-3D note in the Architecture
+section) but does **not** relax engineering rigor: still verify against
+real infra/real photos, no fabricated or weak-signal shortcuts, real
+calibration from real output. Revisit licensing before any commercial use.
+
 ## Core Product Principles
 
 1. **Every measurement pairs with a recommendation.** No bare scores
@@ -324,8 +332,111 @@ structure — the split matters, don't blur it when adding a variable:
   varied, ideally real-camera-photo batch before trusting any of it in
   production, per SPEC.md's own "tunable per demographic calibration data"
   caveat.
-- Everything past Phase 1 (SPEC §1.6+, §2, §6, and the real 3.1 classifier)
-  is still a stub raising `NotImplementedError` with a pointer to its
+- **Phase 2 (SPEC 1.6 ear shape, 1.7 chin, 1.8 nose profile) is
+  implemented for real**, with several real findings along the way:
+  - **1.6 ear shape is an honest, permanent stub, not a calibration
+    gap.** Direct inspection of all 478 points MediaPipe's FaceLandmarker
+    produces (on a real photo with a clearly visible ear) confirmed the
+    mesh has zero ear landmarks — it stops at the jaw/cheek boundary.
+    `services/pipeline/measurements/ear_shape.py` registers into the DAG
+    and always raises `NotImplementedError` documenting this; building
+    1.6 for real needs a dedicated ear-detection model that isn't in this
+    stack, not a threshold or photo fix like the rest of Phase 2.
+  - **This exposed a real DAG-engine bug, now fixed.** Before Phase 2,
+    every registered module either worked or hadn't been registered yet
+    — no stub had ever been wired into the live registry. Registering
+    ear_shape's `NotImplementedError` would have crashed
+    `Registry.run()` outright, taking down every other
+    measurement/recommendation in the same report, not just ear_shape.
+    Fixed in `services/pipeline/engine/registry.py`: `run()` now wraps
+    each node's `compute()` in try/except, tracks failed node ids, and
+    skips (rather than crashing on) any node depending on a failed one —
+    verified with synthetic-registry unit tests
+    (`services/pipeline/tests/test_engine.py`) and by running the real
+    full graph (`test_pipeline_end_to_end.py`): `1.6_ear_shape` is absent
+    from the output, everything else still computes. Exceptions are
+    swallowed, not logged, by design for now — fine for a known stub,
+    but means a genuine bug in a real module would also fail silently;
+    revisit with real logging if that becomes a problem in practice.
+  - **1.7 chin width is calibrated against real photos.** New landmarks
+    `CHIN_LEFT`/`CHIN_RIGHT` (`mediapipe_points.py`, indices 176/400)
+    were visually and numerically verified against candidate indices
+    before use (closer to the menton's true height than 150/379 or
+    149/378). Ran the real extractor + pose guard across all 150 real
+    AFLW2000-3D photos; 101 passed the pose guard. Initial SPEC-derived
+    bands (<0.40/0.40-0.50/>0.50) would have put 100/101 in "narrow" —
+    the same single-bucket failure `forehead_ratio.py`/`cheekbone.py`
+    already hit — so bands were rebased on the real distribution
+    (<0.31 narrow / 0.31-0.34 average / >0.34 wide, a real 28/51/22
+    split across the sample).
+  - **Chin projection (1.7) and nose profile (1.8) are implemented but
+    provisional**, both gated on an optional profile photo and reporting
+    `"not assessed (no profile photo provided)"` without one. Real
+    end-to-end tested — two real AFLW2000-3D photos run through
+    `extract_landmark_set(frontal, profile)` then the full registry
+    (mismatched identity, since AFLW2000-3D has no matched frontal/
+    profile pairs — a plumbing test, not an accuracy one) — confirmed
+    both fields produce an assessed value when profile data exists and
+    correctly fall back to "not assessed" when it doesn't. Their actual
+    band boundaries (projection <0.3/0.3-0.7/>0.7, nasofrontal angle
+    </>=160°) remain **unverified against true profile submissions** —
+    starting guesses, not calibrated measurements, same caveat as the
+    rest of this file's calibration notes.
+  - **Added a pose guard that Phase 1 needed all along.** Direct testing
+    found FaceLandmarker doesn't fail on a moderately turned face — it
+    *extrapolates* the far-side landmarks onto where they'd sit on a
+    frontal face instead of flagging uncertainty (confirmed by
+    overlaying points on real angled photos). Every Phase 1 bilateral
+    measurement (face_shape, jaw_shape, cheekbone, symmetry) was
+    silently exposed to this before now.
+    `services/pipeline/validation/photo_quality.py`'s `validate_photo()`
+    now takes a `capture_context` and, for `"frontal"`, runs a full
+    FaceLandmarker pass and rejects anything below
+    `MIN_FRONTALITY_RATIO = 0.25` — calibrated against 8 real photos
+    (clean frontals 0.78-0.93, a confirmed ~30-40° turn at 0.14, a
+    hair-occluded side at 0.23). A `"profile"` photo skips this guard
+    entirely (it's supposed to be turned) and skips the FaceLandmarker
+    call altogether. n=8 is thin; revisit with more real
+    accepted/rejected photos.
+  - **"Profile photo" in this pipeline means a strong 3/4 turn, not a
+    true ~90° profile** — FaceLandmarker fails outright ("no face
+    detected") on a true side-on shot, confirmed by direct testing. Only
+    midline points (`profile_forehead_top/nose_bridge/nose_tip/chin`)
+    are ever extracted from it; bilateral points are never taken from a
+    turned photo, for the same extrapolation reason the pose guard
+    above exists.
+  - **The worker pipeline now actually processes a second photo.**
+    `workers/worker.py`'s `validate_photo_task` passes `capture_context`
+    into `validate_photo()` and, after each photo (frontal or profile)
+    finishes validating, checks a new `_ready_for_extraction()`: ready
+    once the required frontal photo is `valid` AND every other requested
+    photo has left `pending` (valid or rejected — a rejected or
+    never-submitted profile doesn't block the report, it just means
+    chin/nose_profile report "not assessed"). `extract_landmarks_task`
+    now fetches the latest valid frontal and (if any) profile photo and
+    calls `extract_landmark_set(frontal_path, profile_path)`. **This
+    DB-orchestration layer is code-reviewed against the existing
+    `extract_landmarks_task` query patterns and the CV layer underneath
+    it is real-data verified (see above), but — unlike the Phase 0
+    upload→report flow and the retention job — not yet exercised against
+    live Postgres/Redis/MinIO.** The two-photo gate's race behavior (both
+    photos' validation tasks finishing around the same moment, each
+    independently deciding extraction is "ready" and enqueueing it twice)
+    is reasoned-through, not infra-tested — likely harmless given
+    `extract_landmarks_task`/the DAG task already pick "latest" rows and
+    upsert the Report, but unconfirmed. Revisit with a
+    `scripts/smoke_test_api_flow.py`-style run (frontal + profile) before
+    trusting this beyond local dev.
+  - **Dataset**: DigiFace-1M (checked via `remotezip` over its Azure
+    blob host) turned out to be 112×112 frontal-only face-recognition
+    crops — useless for pose-angle work regardless of license. Pivoted
+    to AFLW2000-3D (`data/test-photos/aflw2000-3d-sample/`, 150 real
+    photos + ground truth, see its `NOTICE.md`) once the
+    portfolio-not-commercial framing above relaxed licensing strictness
+    — real photos of real people, used here for dev/calibration only;
+    revisit before any commercial use.
+- Everything past Phase 2 (SPEC §2, §6, and the real 3.1 classifier) is
+  still a stub raising `NotImplementedError` with a pointer to its
   phase — see the architecture plan's phased roadmap before implementing
   one out of order.
 - `services/pipeline/landmarks/extractor.py` and

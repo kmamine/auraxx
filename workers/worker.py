@@ -39,8 +39,28 @@ from workers.retention import purge_expired_photos_task
 MEASUREMENT_MODEL_VERSION = "phase1-v1"
 
 
+def _ready_for_extraction(db: Any, session_uuid: uuid.UUID) -> bool:
+    """A session is ready for landmark extraction once its required
+    frontal photo has validated AND every other requested photo (just
+    "profile", currently — SPEC 1.7/1.8's profile input is optional, see
+    uploads.py's VALID_CAPTURE_CONTEXTS) has reached a terminal state
+    (valid or rejected). A profile photo that gets rejected doesn't block
+    the report — chin.py/nose_profile.py already handle a missing profile
+    view by reporting "not assessed" rather than guessing, so extraction
+    proceeds frontal-only in that case."""
+    photos = db.query(models.PhotoUpload).filter_by(analysis_session_id=session_uuid).all()
+    frontal = next((p for p in photos if p.capture_context == "frontal"), None)
+    if frontal is None or frontal.status != models.UploadStatus.VALID:
+        return False
+    others = [p for p in photos if p.capture_context != "frontal"]
+    return all(p.status != models.UploadStatus.PENDING for p in others)
+
+
 async def validate_photo_task(ctx: dict[str, Any], photo_upload_id: str) -> None:
-    """Stage 1 — see services/pipeline/validation/photo_quality.py."""
+    """Stage 1 — see services/pipeline/validation/photo_quality.py. Each
+    requested photo (frontal, and optionally profile) runs this
+    independently; whichever one finishes last is the one that actually
+    triggers extraction, via _ready_for_extraction above."""
     db = SessionLocal()
     try:
         photo = db.get(models.PhotoUpload, uuid.UUID(photo_upload_id))
@@ -50,45 +70,58 @@ async def validate_photo_task(ctx: dict[str, Any], photo_upload_id: str) -> None
         with tempfile.TemporaryDirectory() as tmp:
             local_path = Path(tmp) / "photo.jpg"
             await asyncio.to_thread(storage.download_to_path, photo.object_storage_key, local_path)
-            result = await asyncio.to_thread(validate_photo, local_path)
+            result = await asyncio.to_thread(validate_photo, local_path, photo.capture_context)
 
         if not result.is_valid:
             photo.status = models.UploadStatus.REJECTED
             photo.rejection_reason = result.rejection_reason
             db.commit()
-            return
+        else:
+            photo.status = models.UploadStatus.VALID
+            db.commit()
 
-        photo.status = models.UploadStatus.VALID
-        db.commit()
-
-        if photo.capture_context == "frontal":
+        if _ready_for_extraction(db, photo.analysis_session_id):
             await ctx["redis"].enqueue_job("extract_landmarks_task", str(photo.analysis_session_id))
     finally:
         db.close()
 
 
 async def extract_landmarks_task(ctx: dict[str, Any], analysis_session_id: str) -> None:
-    """Stage 2 — see services/pipeline/landmarks/extractor.py."""
+    """Stage 2 — see services/pipeline/landmarks/extractor.py. Fetches the
+    frontal photo (required) and, if one validated, the profile photo
+    too — extract_landmark_set() only adds profile_* midline points when
+    a profile path is actually given."""
     db = SessionLocal()
     try:
         session_uuid = uuid.UUID(analysis_session_id)
-        photo = (
-            db.query(models.PhotoUpload)
-            .filter_by(
-                analysis_session_id=session_uuid,
-                capture_context="frontal",
-                status=models.UploadStatus.VALID,
+
+        def _latest_valid(capture_context: str) -> models.PhotoUpload | None:
+            return (
+                db.query(models.PhotoUpload)
+                .filter_by(
+                    analysis_session_id=session_uuid,
+                    capture_context=capture_context,
+                    status=models.UploadStatus.VALID,
+                )
+                .order_by(models.PhotoUpload.uploaded_at.desc())
+                .first()
             )
-            .order_by(models.PhotoUpload.uploaded_at.desc())
-            .first()
-        )
-        if photo is None:
+
+        frontal_photo = _latest_valid("frontal")
+        if frontal_photo is None:
             return
+        profile_photo = _latest_valid("profile")
 
         with tempfile.TemporaryDirectory() as tmp:
-            local_path = Path(tmp) / "photo.jpg"
-            await asyncio.to_thread(storage.download_to_path, photo.object_storage_key, local_path)
-            landmark_set = await asyncio.to_thread(extract_landmark_set, local_path)
+            frontal_path = Path(tmp) / "frontal.jpg"
+            await asyncio.to_thread(storage.download_to_path, frontal_photo.object_storage_key, frontal_path)
+
+            profile_path: Path | None = None
+            if profile_photo is not None:
+                profile_path = Path(tmp) / "profile.jpg"
+                await asyncio.to_thread(storage.download_to_path, profile_photo.object_storage_key, profile_path)
+
+            landmark_set = await asyncio.to_thread(extract_landmark_set, frontal_path, profile_path)
 
         db.add(
             models.LandmarkSet(

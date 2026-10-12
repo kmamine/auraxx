@@ -59,6 +59,52 @@ def test_unknown_dependency_raises():
         reg.validate()
 
 
+def test_run_skips_node_that_raises_without_crashing():
+    """A node whose compute() raises (e.g. an intentionally-unimplemented
+    stub like 1.6_ear_shape) must not take down the rest of the graph —
+    this is the fix for the bug where registering ear_shape into the live
+    registry would have crashed every report at run() time."""
+    reg = Registry()
+
+    @reg.register(id="m1", kind=NodeKind.MEASUREMENT, requires=("landmark_set",), visibility=Visibility.PUBLIC)
+    def m1(inputs):
+        return (1, "ok")
+
+    @reg.register(id="m_stub", kind=NodeKind.MEASUREMENT, requires=("landmark_set",), visibility=Visibility.PUBLIC)
+    def m_stub(inputs):
+        raise NotImplementedError("not built yet")
+
+    @reg.register(id="r_unaffected", kind=NodeKind.RECOMMENDATION, requires=("m1",))
+    def r_unaffected(inputs):
+        return f"based on {inputs['m1']}"
+
+    measurements, recommendations = reg.run(landmark_set=object())
+
+    assert measurements["m1"].display_value == "ok"
+    assert "m_stub" not in measurements
+    assert recommendations["r_unaffected"].output == "based on ok"
+
+
+def test_run_skips_recommendation_depending_on_failed_measurement():
+    """A recommendation that requires a failed measurement must be skipped
+    too, rather than crashing on a KeyError when it tries to read the
+    missing dependency out of outputs."""
+    reg = Registry()
+
+    @reg.register(id="m_stub", kind=NodeKind.MEASUREMENT, requires=("landmark_set",), visibility=Visibility.PUBLIC)
+    def m_stub(inputs):
+        raise NotImplementedError("not built yet")
+
+    @reg.register(id="r_depends_on_stub", kind=NodeKind.RECOMMENDATION, requires=("m_stub",))
+    def r_depends_on_stub(inputs):
+        return inputs["m_stub"]  # would KeyError if ever reached
+
+    measurements, recommendations = reg.run(landmark_set=object())
+
+    assert "m_stub" not in measurements
+    assert "r_depends_on_stub" not in recommendations
+
+
 def test_full_spec_graph_registers_and_validates():
     """The real Phase-0/1 SPEC module stubs (not called, just registered) must
     form a valid DAG even though their compute() bodies raise

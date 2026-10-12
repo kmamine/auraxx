@@ -7,8 +7,19 @@ geometry.
 
 from __future__ import annotations
 
+import pytest
+
 from services.pipeline.engine import LANDMARK_SET_INPUT
-from services.pipeline.measurements import cheekbone, face_shape, forehead_ratio, jaw_shape, symmetry
+from services.pipeline.measurements import (
+    cheekbone,
+    chin,
+    ear_shape,
+    face_shape,
+    forehead_ratio,
+    jaw_shape,
+    nose_profile,
+    symmetry,
+)
 
 from .landmark_fixtures import make_landmark_set
 
@@ -174,3 +185,128 @@ def test_face_shape_round():
     )
     raw, display = face_shape.compute(_inputs(ls))
     assert display["category"] == "round"
+
+
+# --- chin (1.7) ------------------------------------------------------------
+
+
+def test_chin_width_narrow():
+    # chin_width=0.08, cheek_width=0.44 -> ratio 0.182, well under 0.31.
+    ls = make_landmark_set({"chin_left": (0.46, 0.85), "chin_right": (0.54, 0.85)})
+    raw, display = chin.compute(_inputs(ls))
+    assert display["width"] == "narrow"
+    assert raw["width_ratio"] < 0.31
+
+
+def test_chin_width_average():
+    # Default fixture: chin_width=0.14, cheek_width=0.44 -> ratio ~0.318.
+    ls = make_landmark_set()
+    raw, display = chin.compute(_inputs(ls))
+    assert display["width"] == "average"
+    assert 0.31 <= raw["width_ratio"] <= 0.34
+
+
+def test_chin_width_wide():
+    # chin_width=0.20, cheek_width=0.44 -> ratio ~0.455, well over 0.34.
+    ls = make_landmark_set({"chin_left": (0.40, 0.85), "chin_right": (0.60, 0.85)})
+    raw, display = chin.compute(_inputs(ls))
+    assert display["width"] == "wide"
+    assert raw["width_ratio"] > 0.34
+
+
+def test_chin_projection_not_assessed_without_profile_photo():
+    ls = make_landmark_set()  # no profile_* points at all
+    raw, display = chin.compute(_inputs(ls))
+    assert raw["has_profile_data"] is False
+    assert display["projection"] == "not assessed (no profile photo provided)"
+
+
+def test_chin_projection_weaker():
+    ls = make_landmark_set(
+        {
+            "profile_forehead_top": (0.50, 0.05),
+            "profile_nose_bridge": (0.50, 0.30),
+            "profile_nose_tip": (0.60, 0.45),
+            "profile_chin": (0.52, 0.85),
+        }
+    )
+    raw, display = chin.compute(_inputs(ls))
+    assert display["projection"] == "weaker projection"
+    assert raw["projection_ratio"] < 0.3
+
+
+def test_chin_projection_average():
+    ls = make_landmark_set(
+        {
+            "profile_forehead_top": (0.50, 0.05),
+            "profile_nose_bridge": (0.50, 0.30),
+            "profile_nose_tip": (0.60, 0.45),
+            "profile_chin": (0.58, 0.85),
+        }
+    )
+    raw, display = chin.compute(_inputs(ls))
+    assert display["projection"] == "average projection"
+    assert 0.3 <= raw["projection_ratio"] <= 0.7
+
+
+def test_chin_projection_strong():
+    ls = make_landmark_set(
+        {
+            "profile_forehead_top": (0.50, 0.05),
+            "profile_nose_bridge": (0.50, 0.30),
+            "profile_nose_tip": (0.60, 0.45),
+            "profile_chin": (0.70, 0.85),
+        }
+    )
+    raw, display = chin.compute(_inputs(ls))
+    assert display["projection"] == "strong projection"
+    assert raw["projection_ratio"] > 0.7
+
+
+# --- nose_profile (1.8) -----------------------------------------------------
+
+
+def test_nose_profile_not_assessed_without_profile_photo():
+    ls = make_landmark_set()  # no profile_* points at all
+    raw, display = nose_profile.compute(_inputs(ls))
+    assert raw["has_profile_data"] is False
+    assert display["category"] == "not assessed (no profile photo provided)"
+
+
+def test_nose_profile_curved_bridge():
+    ls = make_landmark_set(
+        {
+            "profile_forehead_top": (0.50, 0.05),
+            "profile_nose_bridge": (0.50, 0.30),
+            "profile_nose_tip": (0.60, 0.45),
+        }
+    )
+    raw, display = nose_profile.compute(_inputs(ls))
+    assert display["category"] == "curved bridge"
+    assert raw["angle_degrees"] < 160
+
+
+def test_nose_profile_straighter_bridge():
+    ls = make_landmark_set(
+        {
+            "profile_forehead_top": (0.50, 0.05),
+            "profile_nose_bridge": (0.50, 0.30),
+            "profile_nose_tip": (0.52, 0.55),
+        }
+    )
+    raw, display = nose_profile.compute(_inputs(ls))
+    assert display["category"] == "straighter bridge"
+    assert raw["angle_degrees"] >= 160
+
+
+# --- ear_shape (1.6, honest stub) -------------------------------------------
+
+
+def test_ear_shape_stub_raises():
+    """Documents the intentional capability gap (see ear_shape.py's
+    docstring) rather than silently returning a fabricated value — the
+    registry (not this module) is what's responsible for not letting this
+    crash a whole report, see test_engine.py's fault-tolerance tests."""
+    ls = make_landmark_set()
+    with pytest.raises(NotImplementedError):
+        ear_shape.compute(_inputs(ls))

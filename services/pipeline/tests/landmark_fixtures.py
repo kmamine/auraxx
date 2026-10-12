@@ -28,6 +28,8 @@ DEFAULT_POINTS: dict[str, tuple[float, float]] = {
     "jaw_corner_left": (0.33, 0.68),
     "jaw_corner_right": (0.67, 0.68),
     "chin": (0.50, 0.85),
+    "chin_left": (0.43, 0.85),
+    "chin_right": (0.57, 0.85),
     "mouth_corner_left": (0.43, 0.60),
     "mouth_corner_right": (0.57, 0.60),
 }

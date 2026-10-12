@@ -30,6 +30,15 @@ pattern (square/round jaws are less common than oval/heart/diamond) or a
 sample artifact (n=15-30, one synthetic dataset). Not threshold-patched;
 see face_shape.py.
 
+`CHIN_LEFT/RIGHT` (added for SPEC 1.7 chin width) were picked by
+numerically + visually comparing three candidates along the face-oval
+contour between `JAW_CORNER` and `CHIN` (150/379, 149/378, 176/400) on a
+real photo: 176/400 sits closest to `CHIN`'s own vertical height — the
+others sit notably higher, closer to jaw-into-chin transition height
+than true menton width. Verified on a bearded subject (beard partly
+obscures the exact skin-point mapping) — revisit on a clean-shaven photo
+if 1.7's width numbers look off.
+
 "Left"/"right" below mean the subject's own anatomical left/right (as if
 you were facing them), not raw image left/right.
 """
@@ -49,6 +58,8 @@ CHEEKBONE_LEFT = 234  # zygomatic arch
 CHEEKBONE_RIGHT = 454
 JAW_CORNER_LEFT = 172  # gonion
 JAW_CORNER_RIGHT = 397
+CHIN_LEFT = 176  # across the menton region, narrower than JAW_CORNER
+CHIN_RIGHT = 400
 EYE_OUTER_LEFT = 33
 EYE_OUTER_RIGHT = 263
 EYE_INNER_LEFT = 133
@@ -69,6 +80,8 @@ NAMED_INDICES: dict[str, int] = {
     "cheekbone_right": CHEEKBONE_RIGHT,
     "jaw_corner_left": JAW_CORNER_LEFT,
     "jaw_corner_right": JAW_CORNER_RIGHT,
+    "chin_left": CHIN_LEFT,
+    "chin_right": CHIN_RIGHT,
     "eye_outer_left": EYE_OUTER_LEFT,
     "eye_outer_right": EYE_OUTER_RIGHT,
     "eye_inner_left": EYE_INNER_LEFT,

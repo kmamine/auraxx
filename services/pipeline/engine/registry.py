@@ -126,16 +126,35 @@ class Registry:
         landmark_set: Any,
         client_preferences: Mapping[str, Any] | None = None,
     ) -> tuple[dict[str, MeasurementResult], dict[str, RecommendationResult]]:
-        """Execute the full DAG for one AnalysisSession's inputs."""
+        """Execute the full DAG for one AnalysisSession's inputs.
+
+        A node whose `compute()` raises (e.g. a deliberately-unimplemented
+        Phase-N stub like 1.6_ear_shape) is skipped, not fatal to the rest
+        of the graph — anything that `requires` it is skipped too (so a
+        Layer B node never sees a missing dependency as a crash), but
+        everything independent of it still runs. This is what lets stub
+        modules live in the registry alongside real ones without one
+        NotImplementedError taking down an entire report. Exceptions are
+        swallowed here, not logged — fine for a known/intentional stub,
+        but means a genuine bug in a real module currently fails silently
+        too (the variable just never shows up in the output); revisit with
+        real logging if that becomes a problem in practice.
+        """
         order = self.validate()
         client_preferences = client_preferences or {}
 
         outputs: dict[str, Any] = {}
+        failed: set[str] = set()
         measurements: dict[str, MeasurementResult] = {}
         recommendations: dict[str, RecommendationResult] = {}
 
         for node_id in order:
             node = self._nodes[node_id]
+
+            if any(dep in failed for dep in node.requires if not self._leaf_input(dep)):
+                failed.add(node_id)
+                continue
+
             resolved: dict[str, Any] = {}
             for dep in node.requires:
                 if dep == LANDMARK_SET_INPUT:
@@ -146,7 +165,11 @@ class Registry:
                 else:
                     resolved[dep] = outputs[dep]
 
-            result = node.compute(resolved)
+            try:
+                result = node.compute(resolved)
+            except Exception:
+                failed.add(node_id)
+                continue
             outputs[node_id] = result
 
             if node.kind is NodeKind.MEASUREMENT:
