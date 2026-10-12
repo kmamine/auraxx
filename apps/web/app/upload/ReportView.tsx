@@ -6,6 +6,15 @@ import { RECOMMENDATION_LABELS, VARIABLE_LABELS, formatDisplayValue } from "../.
 export default function ReportView({ report }: { report: ReportPublic }) {
   const measurementById = new Map(report.measurements.map((m) => [m.variable_id, m]));
 
+  // Some public measurements (e.g. 1.8_nose_profile, 6.1b_expression_coaching)
+  // aren't consumed as an input by any recommendation -- either because no
+  // recommendation for their SPEC mapping exists yet, or because their own
+  // display_value already *is* the actionable output (no separate
+  // recommendation needed). Without this, they'd be computed and present in
+  // the report's JSON but never shown anywhere.
+  const referencedIds = new Set(report.recommendations.flatMap((rec) => rec.input_measurement_ids));
+  const unreferencedMeasurements = report.measurements.filter((m) => !referencedIds.has(m.variable_id));
+
   return (
     <div>
       <h2>Your recommendations</h2>
@@ -21,6 +30,13 @@ export default function ReportView({ report }: { report: ReportPublic }) {
             ? (output.recommended_frame_shapes as string[]).join(", ")
             : undefined) ??
           (output.routine as string | undefined) ??
+          (typeof output.palette === "string"
+            ? Array.isArray(output.example_colors) && output.example_colors.length > 0
+              ? `${output.palette} — ${(output.example_colors as string[]).join(", ")}`
+              : output.palette
+            : undefined) ??
+          (output.current_presentation as string | undefined) ??
+          (typeof output.status === "string" ? output.status.replace(/_/g, " ") : undefined) ??
           formatDisplayValue(output);
 
         return (
@@ -59,6 +75,18 @@ export default function ReportView({ report }: { report: ReportPublic }) {
           </div>
         );
       })}
+
+      {unreferencedMeasurements.length > 0 && (
+        <div className="recommendation">
+          <h3>Other findings</h3>
+          <p className="muted">Not tied to a specific recommendation above, but still from your photo.</p>
+          {unreferencedMeasurements.map((m) => (
+            <div className="measurement-row" key={m.variable_id}>
+              <strong>{VARIABLE_LABELS[m.variable_id] ?? m.variable_id}:</strong> {formatDisplayValue(m.display_value)}
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

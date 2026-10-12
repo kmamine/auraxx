@@ -55,6 +55,19 @@ mouth, and (on the two clean photos) hair — across all 3 test photos.
 Not yet verified across a demographically varied or non-frontal sample;
 same thin-n caveat as every other index in this file.
 
+`IRIS_LEFT_CENTER`/`IRIS_RIGHT_CENTER` (468/473, added for SPEC §6.1 eye
+color) and the hair-patch sampling point (extrapolated above
+`FOREHEAD_MID` by a face-height fraction, computed in extractor.py since
+it isn't a real landmark — no MediaPipe point exists on hair) were both
+visually verified the same way, across 4 real photos spanning a very
+full hairline, a high updo exposing forehead, a short fringe, and a
+short/receding-looking hairline — the 0.14×face-height hair offset
+landed cleanly in hair on all 4; 0.08 was borderline/on-the-hairline on
+two of them. A genuinely receding hairline or male-pattern baldness at
+the crown could still land this on forehead skin instead of hair — not
+tested, flagged as a real limitation same as forehead_top's hairline
+proxy.
+
 "Left"/"right" below mean the subject's own anatomical left/right (as if
 you were facing them), not raw image left/right.
 """
@@ -91,6 +104,16 @@ CHEEK_LEFT = 50
 CHEEK_RIGHT = 280
 UNDER_EYE_LEFT = 230
 UNDER_EYE_RIGHT = 450
+
+# Iris centers (SPEC §6.1 hair/eye color sampling) — MediaPipe's
+# FaceLandmarker outputs 478 points total (468 base + 10 iris refinement
+# points), standard topology: 468-472 left iris (468=center), 473-477
+# right iris (473=center). Visually verified landing dead-center on the
+# pupil/iris on the same 4 real photos used for the skin-patch points
+# above (data/test-photos/aflw2000-3d-sample/) — see extractor.py for
+# the (deliberately small) patch size used around these.
+IRIS_LEFT_CENTER = 468
+IRIS_RIGHT_CENTER = 473
 
 # Names used for skin-patch sampling in extractor.py — "chin" reuses the
 # existing CHIN point (already confirmed to sit on chin skin, not just the

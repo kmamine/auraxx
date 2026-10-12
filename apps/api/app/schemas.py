@@ -66,9 +66,17 @@ class AnalysisSessionCreate(BaseModel):
     """Which photos the client intends to upload for this session. SPEC.md's
     general pipeline assumption: frontal is required, profile is optional
     and only improves angle-dependent variables not yet implemented
-    (Phase 2)."""
+    (Phase 2).
+
+    `client_preferences` are SPEC.md 6.1a/6.2's client-chosen styling
+    goals (see routers/uploads.py's VALID_CLIENT_PREFERENCES for the
+    exact accepted keys/values) — optional; recommendations that need a
+    goal and don't get one ask for it rather than guessing a direction
+    (see services/pipeline/recommendations/feature_distinctiveness.py/
+    gendered_styling.py)."""
 
     capture_contexts: list[str] = ["frontal"]
+    client_preferences: dict[str, str] = {}
 
 
 class PhotoUploadTarget(BaseModel):

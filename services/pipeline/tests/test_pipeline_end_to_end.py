@@ -1,10 +1,11 @@
-"""End-to-end proof that the full registered graph (§1-3 measurement
-modules + §4-5 recommendation modules, including the Phase 2 additions
-and the intentionally-stubbed 1.6_ear_shape) runs through
+"""End-to-end proof that the *entire* registered graph (all of SPEC §1-6
+that this pipeline implements, including the intentionally-stubbed
+1.6_ear_shape and 6.3_age_bracket) runs through
 services.pipeline.engine.registry against one synthetic LandmarkSet, with
-traceability, the public/internal visibility split, and the registry's
-per-node fault tolerance (a stub's NotImplementedError doesn't take down
-the rest of the report) all holding.
+traceability, the public/internal visibility split, client-preference
+resolution, and the registry's per-node fault tolerance (a stub's
+NotImplementedError doesn't take down the rest of the report) all
+holding.
 """
 
 from __future__ import annotations
@@ -15,10 +16,13 @@ from services.pipeline.engine import Visibility, registry as default_registry
 from .landmark_fixtures import make_landmark_set
 
 
-def test_full_phase1_graph_runs_end_to_end():
+def test_full_graph_runs_end_to_end():
     landmark_set = make_landmark_set()
 
-    measurements_out, recommendations_out = default_registry.run(landmark_set)
+    measurements_out, recommendations_out = default_registry.run(
+        landmark_set,
+        client_preferences={"attention_goal": "blend_in", "presentation_goal": "more_soft"},
+    )
 
     expected_measurement_ids = {
         "1.1_face_shape",
@@ -34,14 +38,31 @@ def test_full_phase1_graph_runs_end_to_end():
         "2.4_redness",
         "2.5_skin_texture",
         "2.6_under_eye",
+        "2.8_hair_color",
+        "2.9_eye_color",
         "3.1_hair_density",
+        "6.1b_expression_coaching",
     }
     assert expected_measurement_ids <= measurements_out.keys()
-    assert {"4.1_beard_shape", "5.1_glasses_frames", "2.7_skincare_routine"} <= recommendations_out.keys()
+    expected_recommendation_ids = {
+        "4.1_beard_shape",
+        "5.1_glasses_frames",
+        "2.7_skincare_routine",
+        "6.1_color_palette",
+        "6.1a_feature_distinctiveness",
+        "6.2_gendered_styling",
+    }
+    assert expected_recommendation_ids <= recommendations_out.keys()
 
-    # 1.6_ear_shape is a deliberate stub (NotImplementedError, see
-    # ear_shape.py) — it must be absent from the output, not crash run().
+    # 1.6_ear_shape and 6.3_age_bracket are deliberate stubs
+    # (NotImplementedError, see ear_shape.py/age_bracket.py) — absent
+    # from the output, not crashing run().
     assert "1.6_ear_shape" not in measurements_out
+    assert "6.3_age_bracket" not in measurements_out
+
+    # Client preferences actually reached the nodes that declared them.
+    assert recommendations_out["6.1a_feature_distinctiveness"].output["status"] == "blend_in"
+    assert recommendations_out["6.2_gendered_styling"].output["suggestions"] != []
 
     # No profile photo in this fixture -> nose_profile/chin's profile-only
     # fields report "not assessed" rather than raising or guessing.

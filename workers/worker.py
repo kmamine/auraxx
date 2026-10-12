@@ -150,6 +150,9 @@ async def run_measurement_recommendation_dag_task(ctx: dict[str, Any], analysis_
     db = SessionLocal()
     try:
         session_uuid = uuid.UUID(analysis_session_id)
+        session = db.get(models.AnalysisSession, session_uuid)
+        if session is None:
+            return
         row = (
             db.query(models.LandmarkSet)
             .filter_by(analysis_session_id=session_uuid)
@@ -167,7 +170,9 @@ async def run_measurement_recommendation_dag_task(ctx: dict[str, Any], analysis_
             extraction_model_version=row.extraction_model_version,
         )
 
-        measurements_out, recommendations_out = await asyncio.to_thread(default_registry.run, landmark_set)
+        measurements_out, recommendations_out = await asyncio.to_thread(
+            default_registry.run, landmark_set, session.client_preferences or {}
+        )
 
         measurement_public: list[MeasurementPublic] = []
         for variable_id, m in measurements_out.items():

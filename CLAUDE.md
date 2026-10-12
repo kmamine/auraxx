@@ -586,10 +586,95 @@ structure — the split matters, don't blur it when adding a variable:
     the notes bullet list below it) — fixed by adding a `routine`
     branch to `mainValue` and a dedicated `suggestions` bullet list
     alongside the existing `notes` one.
-- Everything past Phase 3 (SPEC §6, and the real 3.1 classifier) is
-  still a stub raising `NotImplementedError` with a pointer to its
-  phase — see the architecture plan's phased roadmap before implementing
-  one out of order.
+- **Phase 4 (SPEC §6, color & wardrobe) is implemented, closing out
+  SPEC.md's full variable set** — every section (§1-6) this pipeline
+  can honestly build without a trained model now has real logic, not a
+  stub. §6.1 (seasonal color palette), §6.1a (feature distinctiveness),
+  §6.1b (expression coaching), and §6.2 (gendered styling tendency) are
+  real; §6.3 (age bracket) is an honest stub, same category as 1.6 ear
+  shape — SPEC explicitly requires "a standard age-estimation model,"
+  which doesn't exist in this pipeline, and geometry-based age guessing
+  would be a fabricated signal, not a threshold-tuning gap. 3.1 hair
+  density also got a real implementation in this pass (previously a
+  pure placeholder) — curl pattern remains honestly unassessed
+  (`raw_value["curl_assessed"] = False` always), same reasoning as 6.3.
+  - **Required a second architecture extension**, on top of §2's
+    skin-patch one: §6.1 needs hair color and eye color, neither of
+    which has a face-mesh landmark. Eye color reuses MediaPipe's iris
+    refinement points (indices 468/473 — confirmed the installed model
+    outputs 478 points, not just 468, i.e. iris landmarks are already
+    there) at a much smaller patch size than skin patches (an iris is
+    only ~8% of face width across; reusing the skin patch size would
+    spill past it). Hair color (and the real 3.1 density signal) reuses
+    an *extrapolated* point above `forehead_top` — no landmark exists on
+    hair at all — visually verified across 4 real photos (a full
+    hairline, a high updo, a short fringe, and a short/borderline
+    hairline) to land in hair, not forehead skin or background; a
+    genuinely receding hairline isn't covered and would land this on
+    skin instead, an acknowledged limitation. Both reuse the existing
+    `LandmarkSet.skin_samples` dict/`SkinPatchStats` shape (hair/iris
+    aren't literally skin, but share the exact CIELAB+texture
+    mechanics) rather than adding new types.
+  - **Three real bugs caught by running against 37 real AFLW2000-3D
+    photos** (same discipline as every other calibration pass this
+    session): hair color's red/auburn check (`a > 14 and a > b*0.7`)
+    fired on 35% of photos — inspecting the actual a/b values showed
+    most were warm blonde/brown hair where *both* channels run high
+    together, not red-dominant; `a > b*0.7` is satisfied by almost any
+    warm color. Tightened to `a > 18 and a > b`. Eye color's "gray"
+    check (`saturation < 6`) fired on 38% — those rows were mostly also
+    very low-L* (near-black), almost certainly the small iris patch
+    catching pupil-edge pixels rather than genuinely gray/light eyes;
+    fixed by requiring `L >= 20` too, so dark+desaturated falls through
+    to "brown" instead. **Most significant: 6.1b's mouth-corner-lift
+    note had the comparison direction backwards** — `upturn_fraction`
+    is *lower* when corners already sit lifted toward the nose, but the
+    code fired "try lifting your corners" when the fraction was *low*,
+    telling people who already read as smiling to smile more, while
+    staying silent on genuinely neutral photos. Caught the same way as
+    the others — real photos, real numbers, checking the direction made
+    sense — not something a synthetic fixture would have surfaced,
+    since a hand-picked fixture is exactly where an author's own
+    directional assumption goes unchallenged.
+  - **`client_preferences` is now wired through for real**, not just
+    structurally supported by the DAG engine. 6.1a/6.2 are the first
+    nodes in this codebase to actually use `client_preference:<key>`,
+    and until this pass nothing on the API/worker path ever passed a
+    `client_preferences` dict into `registry.run()` at all — it always
+    silently defaulted to `{}`. Closed the loop: `AnalysisSession` gained
+    a `client_preferences` JSONB column (migration
+    `a33c227dfa75_add_client_preferences_to_analysis_` — same
+    `server_default='{}'` fix autogenerate needed for the `skin_samples`
+    migration before it), `POST /analysis-sessions` accepts and
+    validates it (`uploads.py`'s `VALID_CLIENT_PREFERENCES`,
+    `attention_goal`/`presentation_goal`, each a closed set of values),
+    and `run_measurement_recommendation_dag_task` loads
+    `session.client_preferences` and passes it through. `apps/web/upload`
+    gained two optional `<select>`s for these goals. Verified live (real
+    browser, real two preferences selected): both recommendations
+    correctly reflected the chosen goals in the resulting report.
+  - **Fixed a real, pre-existing frontend gap while verifying this
+    live**: `ReportView.tsx` only ever rendered measurements referenced
+    by some recommendation's `input_measurement_ids` — any PUBLIC
+    measurement nothing consumes (1.8_nose_profile since Phase 2, now
+    also 6.1b_expression_coaching by design, since its own output *is*
+    the final coaching text with no separate recommendation module)
+    was computed, stored, present in the report JSON, and never shown
+    anywhere in the UI. Not a new bug, but newly consequential —6.1b
+    made it a real, user-visible gap rather than a one-off edge case.
+    Fixed with a small "Other findings" section rendering any public
+    measurement not already referenced above — confirmed live: Nose
+    profile and Expression-in-this-photo both now actually appear.
+  - **This closes out every SPEC.md section this pipeline can honestly
+    build.** What's left, all explicitly flagged rather than silently
+    missing: 1.6 ear shape and 6.3 age bracket (both need a model this
+    stack doesn't have), 3.1's curl-pattern half, and every calibration
+    note's own "provisional, revisit with more/better data" caveat
+    throughout §1-6 — this is a working, tested, live-verified
+    full-stack application built on honestly-scoped classical CV, not a
+    production-accuracy-verified one; see each module's own docstring
+    for its specific confidence level before trusting it beyond a
+    portfolio/demo context.
 - `services/pipeline/landmarks/extractor.py` and
   `services/pipeline/validation/photo_quality.py` use MediaPipe's **Tasks
   API** (`mp.tasks.vision.FaceLandmarker` / `FaceDetector`), not the

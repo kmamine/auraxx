@@ -17,13 +17,20 @@ export const VARIABLE_LABELS: Record<string, string> = {
   "2.4_redness": "Redness",
   "2.5_skin_texture": "Skin texture",
   "2.6_under_eye": "Under-eye condition",
+  "2.8_hair_color": "Hair color",
+  "2.9_eye_color": "Eye color",
   "3.1_hair_density": "Hair density",
+  "6.1b_expression_coaching": "Expression in this photo",
+  "6.3_age_bracket": "Age-appropriate styling bracket",
 };
 
 export const RECOMMENDATION_LABELS: Record<string, string> = {
   "4.1_beard_shape": "Beard shape",
   "5.1_glasses_frames": "Glasses frames",
   "2.7_skincare_routine": "Skincare routine",
+  "6.1_color_palette": "Color palette",
+  "6.1a_feature_distinctiveness": "Attention & styling",
+  "6.2_gendered_styling": "Presentation styling",
 };
 
 export function formatDisplayValue(value: unknown): string {

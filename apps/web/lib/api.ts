@@ -36,12 +36,13 @@ export interface AnalysisSessionCreateResponse {
 }
 
 export async function createAnalysisSession(
-  captureContexts: string[] = ["frontal"]
+  captureContexts: string[] = ["frontal"],
+  clientPreferences: Record<string, string> = {}
 ): Promise<AnalysisSessionCreateResponse> {
   const response = await fetch(`${API_URL}/analysis-sessions`, {
     method: "POST",
     headers: { "Content-Type": "application/json", ...authHeaders() },
-    body: JSON.stringify({ capture_contexts: captureContexts }),
+    body: JSON.stringify({ capture_contexts: captureContexts, client_preferences: clientPreferences }),
   });
   if (!response.ok) throw new ApiError(response.status, await errorDetail(response));
   return response.json();

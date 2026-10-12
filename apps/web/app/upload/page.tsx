@@ -17,6 +17,8 @@ export default function UploadPage() {
   const [phase, setPhase] = useState<Phase>("checking-auth");
   const [file, setFile] = useState<File | null>(null);
   const [profileFile, setProfileFile] = useState<File | null>(null);
+  const [attentionGoal, setAttentionGoal] = useState("");
+  const [presentationGoal, setPresentationGoal] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [report, setReport] = useState<ReportPublic | null>(null);
   const pollAttempts = useRef(0);
@@ -55,7 +57,10 @@ export default function UploadPage() {
     setPhase("uploading");
     try {
       const captureContexts = profileFile ? ["frontal", "profile"] : ["frontal"];
-      const session = await createAnalysisSession(captureContexts);
+      const clientPreferences: Record<string, string> = {};
+      if (attentionGoal) clientPreferences.attention_goal = attentionGoal;
+      if (presentationGoal) clientPreferences.presentation_goal = presentationGoal;
+      const session = await createAnalysisSession(captureContexts, clientPreferences);
       const uploadsByContext = new Map(session.uploads.map((u) => [u.capture_context, u]));
       const filesByContext: [string, File][] = [["frontal", file]];
       if (profileFile) filesByContext.push(["profile", profileFile]);
@@ -78,6 +83,8 @@ export default function UploadPage() {
   function reset() {
     setFile(null);
     setProfileFile(null);
+    setAttentionGoal("");
+    setPresentationGoal("");
     setReport(null);
     setError(null);
     setPhase("select");
@@ -126,6 +133,27 @@ export default function UploadPage() {
               accept="image/jpeg,image/png"
               onChange={(e) => setProfileFile(e.target.files?.[0] ?? null)}
             />
+            <div className="step-indicator" style={{ marginTop: "1.25rem" }}>
+              Styling goals (both optional)
+            </div>
+            <label style={{ display: "block", marginTop: "0.5rem" }}>
+              Attention level —{" "}
+              <select value={attentionGoal} onChange={(e) => setAttentionGoal(e.target.value)}>
+                <option value="">No preference</option>
+                <option value="stand_out">Stand out more</option>
+                <option value="blend_in">Draw less attention</option>
+                <option value="keep_as_is">Keep as-is</option>
+              </select>
+            </label>
+            <label style={{ display: "block", marginTop: "0.5rem" }}>
+              Presentation —{" "}
+              <select value={presentationGoal} onChange={(e) => setPresentationGoal(e.target.value)}>
+                <option value="">No preference</option>
+                <option value="more_structured">Lean more structured</option>
+                <option value="more_soft">Lean more soft</option>
+                <option value="keep_as_is">Keep as-is</option>
+              </select>
+            </label>
             {error && <p className="error">{error}</p>}
             <button onClick={handleAnalyze} disabled={!file} style={{ marginTop: "1rem" }}>
               Analyze

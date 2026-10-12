@@ -64,7 +64,7 @@ def compute(inputs: Mapping[str, Any]) -> Any:
     base = _BEARD_BY_JAW_SHAPE.get(jaw_shape, _BEARD_BY_JAW_SHAPE["tapered"])
 
     notes: list[str] = []
-    if hair_density in ("thin", "sparse"):
+    if hair_density == "fine/thin-reading":
         notes.append(
             "With finer/thinner growth, a shorter, well-groomed length "
             "commonly reads fuller than longer growth."

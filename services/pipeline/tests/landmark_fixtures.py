@@ -20,6 +20,9 @@ DEFAULT_SKIN_SAMPLES: dict[str, tuple[float, float, float, float]] = {
     "under_eye_left": (56.0, 9.0, 14.0, 15.0),
     "under_eye_right": (56.0, 9.0, 14.0, 15.0),
     "chin": (57.0, 9.0, 15.0, 20.0),
+    "hair": (35.0, 8.0, 15.0, 130.0),
+    "iris_left": (30.0, 5.0, 10.0, 10.0),
+    "iris_right": (30.0, 5.0, 10.0, 10.0),
 }
 
 # A generic, left/right-symmetric baseline face. Individual tests override

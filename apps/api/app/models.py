@@ -110,6 +110,15 @@ class AnalysisSession(Base):
     id: Mapped[uuid.UUID] = _uuid_pk()
     user_id: Mapped[uuid.UUID] = mapped_column(index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
+    # SPEC.md 6.1a/6.2's client-chosen styling goals (e.g.
+    # {"attention_goal": "stand_out", "presentation_goal": "more_structured"})
+    # -- passed straight through to services.pipeline.engine.registry.run()'s
+    # client_preferences param by workers/worker.py. Not biometric data, so
+    # not touched by the retention purge. Empty dict means no preference
+    # given; the recommendation nodes that read client_preference:* handle
+    # a missing key by asking for one rather than guessing a direction
+    # (see feature_distinctiveness.py/gendered_styling.py).
+    client_preferences: Mapped[dict] = mapped_column(JSONB, default=dict)
 
     photo_uploads: Mapped[list[PhotoUpload]] = relationship(back_populates="analysis_session")
     landmark_sets: Mapped[list[LandmarkSet]] = relationship(back_populates="analysis_session")

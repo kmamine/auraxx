@@ -34,6 +34,17 @@ RETENTION_DAYS = 90
 
 VALID_CAPTURE_CONTEXTS = {"frontal", "profile"}
 
+# SPEC.md 6.1a/6.2's client-chosen styling goals (see
+# services/pipeline/recommendations/feature_distinctiveness.py/
+# gendered_styling.py for how each is consumed). A key simply absent
+# from client_preferences is treated as "no goal given" by those nodes —
+# this dict is only for rejecting a *present but invalid* key/value, not
+# for requiring every key.
+VALID_CLIENT_PREFERENCES = {
+    "attention_goal": {"stand_out", "blend_in", "keep_as_is"},
+    "presentation_goal": {"more_structured", "more_soft", "keep_as_is"},
+}
+
 
 @router.post("", response_model=schemas.AnalysisSessionCreateResponse, status_code=status.HTTP_201_CREATED)
 def create_analysis_session(
@@ -52,8 +63,19 @@ def create_analysis_session(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="A frontal photo is required (profile is optional).",
         )
+    for key, value in body.client_preferences.items():
+        if key not in VALID_CLIENT_PREFERENCES:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Unknown client preference '{key}'. Valid: {sorted(VALID_CLIENT_PREFERENCES)}.",
+            )
+        if value not in VALID_CLIENT_PREFERENCES[key]:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Invalid value for '{key}': {value!r}. Valid: {sorted(VALID_CLIENT_PREFERENCES[key])}.",
+            )
 
-    session = models.AnalysisSession(user_id=uuid.UUID(user.id))
+    session = models.AnalysisSession(user_id=uuid.UUID(user.id), client_preferences=body.client_preferences)
     db.add(session)
     db.flush()  # populate session.id without committing yet
 
