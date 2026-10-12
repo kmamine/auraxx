@@ -86,6 +86,12 @@ class LandmarkSet(Base):
     )
     points: Mapped[dict] = mapped_column(JSONB)
     face_width_reference: Mapped[float]
+    # SPEC.md §2 skin-patch color/texture samples (see
+    # services/pipeline/landmarks/types.py's SkinPatchStats) — same
+    # biometric-data treatment as `points`, cleared alongside it by the
+    # retention purge below. Defaults to {} for rows written before this
+    # column existed.
+    skin_samples: Mapped[dict] = mapped_column(JSONB, default=dict)
     extraction_model: Mapped[str] = mapped_column(String(100))
     extraction_model_version: Mapped[str] = mapped_column(String(50))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)

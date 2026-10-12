@@ -20,6 +20,7 @@ export default function ReportView({ report }: { report: ReportPublic }) {
           (Array.isArray(output.recommended_frame_shapes)
             ? (output.recommended_frame_shapes as string[]).join(", ")
             : undefined) ??
+          (output.routine as string | undefined) ??
           formatDisplayValue(output);
 
         return (
@@ -27,6 +28,13 @@ export default function ReportView({ report }: { report: ReportPublic }) {
             <h3>{RECOMMENDATION_LABELS[rec.recommendation_id] ?? rec.recommendation_id}</h3>
             <p>{mainValue}</p>
             {typeof output.rationale === "string" && <p className="muted">{output.rationale}</p>}
+            {Array.isArray(output.suggestions) && output.suggestions.length > 0 && (
+              <ul>
+                {(output.suggestions as string[]).map((suggestion, i) => (
+                  <li key={i}>{suggestion}</li>
+                ))}
+              </ul>
+            )}
             {Array.isArray(output.notes) && output.notes.length > 0 && (
               <ul>
                 {(output.notes as string[]).map((note, i) => (

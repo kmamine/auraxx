@@ -73,6 +73,7 @@ async def purge_expired_photos_task(ctx: dict[str, Any]) -> dict[str, int]:
                 .all()
             ):
                 landmark_set.points = {}
+                landmark_set.skin_samples = {}
                 landmark_set.purged_at = now
                 landmark_sets_purged += 1
 

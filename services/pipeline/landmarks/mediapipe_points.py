@@ -39,6 +39,22 @@ than true menton width. Verified on a bearded subject (beard partly
 obscures the exact skin-point mapping) — revisit on a clean-shaven photo
 if 1.7's width numbers look off.
 
+`FOREHEAD_MID`/`CHEEK_LEFT/RIGHT`/`UNDER_EYE_LEFT/RIGHT` (added for
+SPEC §2 skin analysis — see landmarks/extractor.py's skin-patch sampling
+and mediapipe_points.SKIN_SAMPLE_INDICES) were chosen from several
+candidates per region and visually verified by rendering all candidates
++ the already-trusted `CHEEKBONE_LEFT/RIGHT` as a left/right sanity
+anchor on 3 real photos (one heavily styled/makeup, two clean frontals —
+data/test-photos/aflw2000-3d-sample/). Candidates considered and
+rejected: cheek 101 (too close to the under-eye sample point), 187/411
+(too close to the mouth corner/nasolabial fold); under-eye 203 (too low,
+reads as upper-cheek rather than infraorbital, not what SPEC 2.6 means);
+forehead 9 (too close to the brow/glabella). The chosen set sits
+consistently on open, unambiguous facial skin — away from eyes, nose,
+mouth, and (on the two clean photos) hair — across all 3 test photos.
+Not yet verified across a demographically varied or non-frontal sample;
+same thin-n caveat as every other index in this file.
+
 "Left"/"right" below mean the subject's own anatomical left/right (as if
 you were facing them), not raw image left/right.
 """
@@ -68,6 +84,25 @@ MOUTH_CORNER_LEFT = 61
 MOUTH_CORNER_RIGHT = 291
 BROW_LEFT = 105  # mid-brow
 BROW_RIGHT = 334
+
+# Skin-patch sample anchors (SPEC §2) — see CALIBRATION STATUS above.
+FOREHEAD_MID = 151
+CHEEK_LEFT = 50
+CHEEK_RIGHT = 280
+UNDER_EYE_LEFT = 230
+UNDER_EYE_RIGHT = 450
+
+# Names used for skin-patch sampling in extractor.py — "chin" reuses the
+# existing CHIN point (already confirmed to sit on chin skin, not just the
+# geometric boundary) rather than adding a redundant index.
+SKIN_SAMPLE_INDICES: dict[str, int] = {
+    "forehead": FOREHEAD_MID,
+    "cheek_left": CHEEK_LEFT,
+    "cheek_right": CHEEK_RIGHT,
+    "under_eye_left": UNDER_EYE_LEFT,
+    "under_eye_right": UNDER_EYE_RIGHT,
+    "chin": CHIN,
+}
 
 NAMED_INDICES: dict[str, int] = {
     "forehead_top": FOREHEAD_TOP,

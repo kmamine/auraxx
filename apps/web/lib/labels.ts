@@ -11,12 +11,19 @@ export const VARIABLE_LABELS: Record<string, string> = {
   "1.6_ear_shape": "Ear shape",
   "1.7_chin": "Chin projection & width",
   "1.8_nose_profile": "Nose profile",
+  "2.1_skin_tone": "Skin tone & undertone",
+  "2.2_acne": "Acne / blemishes",
+  "2.3_hyperpigmentation": "Hyperpigmentation",
+  "2.4_redness": "Redness",
+  "2.5_skin_texture": "Skin texture",
+  "2.6_under_eye": "Under-eye condition",
   "3.1_hair_density": "Hair density",
 };
 
 export const RECOMMENDATION_LABELS: Record<string, string> = {
   "4.1_beard_shape": "Beard shape",
   "5.1_glasses_frames": "Glasses frames",
+  "2.7_skincare_routine": "Skincare routine",
 };
 
 export function formatDisplayValue(value: unknown): string {

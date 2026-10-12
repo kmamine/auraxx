@@ -28,10 +28,16 @@ def test_full_phase1_graph_runs_end_to_end():
         "1.5_symmetry",
         "1.7_chin",
         "1.8_nose_profile",
+        "2.1_skin_tone",
+        "2.2_acne",
+        "2.3_hyperpigmentation",
+        "2.4_redness",
+        "2.5_skin_texture",
+        "2.6_under_eye",
         "3.1_hair_density",
     }
     assert expected_measurement_ids <= measurements_out.keys()
-    assert {"4.1_beard_shape", "5.1_glasses_frames"} <= recommendations_out.keys()
+    assert {"4.1_beard_shape", "5.1_glasses_frames", "2.7_skincare_routine"} <= recommendations_out.keys()
 
     # 1.6_ear_shape is a deliberate stub (NotImplementedError, see
     # ear_shape.py) — it must be absent from the output, not crash run().

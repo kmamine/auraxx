@@ -6,8 +6,21 @@ override values.
 
 from __future__ import annotations
 
-from services.pipeline.landmarks.types import LandmarkSet, Point2D
+from services.pipeline.landmarks.types import LandmarkSet, Point2D, SkinPatchStats
 from services.pipeline.measurements._geometry import distance
+
+# A neutral baseline skin reading (no redness/pigmentation/texture
+# anomalies) -- individual tests override only the patches relevant to
+# what they're exercising, same pattern as DEFAULT_POINTS below.
+DEFAULT_SKIN_SAMPLES: dict[str, tuple[float, float, float, float]] = {
+    # name: (mean_l, mean_a, mean_b, texture_variance)
+    "forehead": (60.0, 8.0, 15.0, 20.0),
+    "cheek_left": (58.0, 10.0, 16.0, 18.0),
+    "cheek_right": (58.0, 10.0, 16.0, 18.0),
+    "under_eye_left": (56.0, 9.0, 14.0, 15.0),
+    "under_eye_right": (56.0, 9.0, 14.0, 15.0),
+    "chin": (57.0, 9.0, 15.0, 20.0),
+}
 
 # A generic, left/right-symmetric baseline face. Individual tests override
 # only the points relevant to what they're exercising.
@@ -35,13 +48,25 @@ DEFAULT_POINTS: dict[str, tuple[float, float]] = {
 }
 
 
-def make_landmark_set(overrides: dict[str, tuple[float, float]] | None = None) -> LandmarkSet:
+def make_landmark_set(
+    overrides: dict[str, tuple[float, float]] | None = None,
+    skin_overrides: dict[str, tuple[float, float, float, float]] | None = None,
+) -> LandmarkSet:
     raw = dict(DEFAULT_POINTS)
     raw.update(overrides or {})
     points = {name: Point2D(x=x, y=y) for name, (x, y) in raw.items()}
+
+    raw_skin = dict(DEFAULT_SKIN_SAMPLES)
+    raw_skin.update(skin_overrides or {})
+    skin_samples = {
+        name: SkinPatchStats(mean_l=l, mean_a=a, mean_b=b, texture_variance=tv)
+        for name, (l, a, b, tv) in raw_skin.items()
+    }
+
     return LandmarkSet(
         points=points,
         face_width_reference=distance(points["cheekbone_left"], points["cheekbone_right"]),
         extraction_model="synthetic-test-fixture",
         extraction_model_version="0",
+        skin_samples=skin_samples,
     )

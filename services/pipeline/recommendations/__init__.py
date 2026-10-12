@@ -7,4 +7,4 @@ directly — so composite rules stay unit-testable against synthetic
 measurement inputs, independent of the CV pipeline.
 """
 
-from . import beard, glasses  # noqa: F401  (imported for registration side-effects)
+from . import beard, glasses, skincare  # noqa: F401  (imported for registration side-effects)

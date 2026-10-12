@@ -5,7 +5,7 @@ CV dependency needed, matching the design goal in the architecture plan
 
 from __future__ import annotations
 
-from services.pipeline.recommendations import beard, glasses
+from services.pipeline.recommendations import beard, glasses, skincare
 
 
 def test_beard_round_jaw_no_notes_for_neutral_inputs():
@@ -90,3 +90,33 @@ def test_glasses_notes_for_prominent_cheekbones_and_tall_forehead():
     }
     result = glasses.compute(inputs)
     assert len(result["notes"]) == 2
+
+
+def test_skincare_no_suggestions_for_clear_inputs():
+    inputs = {
+        "2.2_acne": {"severity": "none", "finding": "no notable breakout activity detected"},
+        "2.3_hyperpigmentation": {"severity": "none", "finding": "no notable dark spots detected"},
+        "2.4_redness": {"severity": "minimal", "finding": "no notable redness detected"},
+        "2.5_skin_texture": {"texture": "smooth"},
+        "2.6_under_eye": {"category": "minimal", "finding": "no notable under-eye darkness"},
+    }
+    result = skincare.compute(inputs)
+    assert result["suggestions"] == []
+    assert result["notes"] == []
+    assert result["routine"]  # base routine always present
+
+
+def test_skincare_suggestions_and_deduped_notes_for_findings():
+    shared_note = "see a dermatologist note"
+    inputs = {
+        "2.2_acne": {"severity": "notable", "finding": "notable...", "note": shared_note},
+        "2.3_hyperpigmentation": {"severity": "moderate", "finding": "moderate...", "note": shared_note},
+        "2.4_redness": {"severity": "mild", "finding": "mild visible redness in the cheek area"},
+        "2.5_skin_texture": {"texture": "more visible texture/pores"},
+        "2.6_under_eye": {"category": "noticeable dark circles", "finding": "noticeable dark circles", "note": "lifestyle note"},
+    }
+    result = skincare.compute(inputs)
+    assert len(result["suggestions"]) == 5  # acne, hyperpigmentation, redness, texture, under-eye each fire
+    # Same dermatologist note appeared on both acne and hyperpigmentation -- deduped to one.
+    assert result["notes"].count(shared_note) == 1
+    assert "lifestyle note" in result["notes"]

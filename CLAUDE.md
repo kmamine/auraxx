@@ -497,7 +497,96 @@ structure — the split matters, don't blur it when adding a variable:
     portfolio-not-commercial framing above relaxed licensing strictness
     — real photos of real people, used here for dev/calibration only;
     revisit before any commercial use.
-- Everything past Phase 2 (SPEC §2, §6, and the real 3.1 classifier) is
+- **Phase 3 (SPEC §2, skin analysis) is implemented for real** — all six
+  variables (2.1 skin tone/undertone, 2.2 acne, 2.3 hyperpigmentation,
+  2.4 redness, 2.5 texture/pores, 2.6 under-eye) plus a consolidated
+  `2.7_skincare_routine` recommendation (SPEC never numbers this one —
+  2.2 through 2.6 each independently describe "skincare routine" as
+  their mapping, the same pattern 4.1/5.1 follow for their own
+  sections; `2.7` is this project's own id, chosen to read as "the §2
+  recommendation," documented as such in skincare.py). Skin tone (2.1)
+  isn't consumed by it — SPEC maps 2.1 to the clothing/makeup color
+  palette, §6.1, which is still unbuilt, an honest gap in the same
+  category as 1.8_nose_profile's.
+  - **Required a real architecture extension**: Phase 1/2 measurement
+    modules are pure landmark geometry with zero pixel access; §2 needs
+    actual skin color/texture. Rather than hand raw images to measurement
+    modules (which would break the "Layer A is CV-dependency-free, unit
+    tests need zero MediaPipe/OpenCV" property Phase 0 deliberately
+    built), the extractor now precomputes a `SkinPatchStats` (mean
+    CIELAB L*/a*/b* + grayscale Laplacian-variance texture) for six
+    landmark-anchored patches (forehead, cheek_left/right, under_eye_
+    left/right, chin) and stores them in a new `LandmarkSet.skin_samples`
+    dict (`services/pipeline/landmarks/types.py`) — §2 modules consume
+    plain floats from it exactly like Phase 1 modules consume
+    `landmark_set.points`, so they're just as synthetic-fixture-testable
+    (see `landmark_fixtures.DEFAULT_SKIN_SAMPLES`/`make_landmark_set`'s
+    new `skin_overrides` param). No hair/eye/lip segmentation mask is
+    built — patch *centers* (`mediapipe_points.SKIN_SAMPLE_INDICES`)
+    were chosen and visually verified (3 real photos, including the
+    already-trusted `CHEEKBONE_LEFT/RIGHT` as a left/right sanity
+    anchor) to sit on open skin with clearance from those features
+    instead, the same landmark-anchored-proxy approach as
+    `forehead_top` standing in for a true hairline.
+  - **Calibrated against 37 real AFLW2000-3D photos** (3 of 40 failed
+    extraction, excluded): acne (2.2) and hyperpigmentation (2.3) hit
+    the exact same "100% in one bucket" failure as forehead_ratio/
+    cheekbone/chin before them — guessed bands put 30/37 and 28/37
+    respectively in "notable". Rebased on the real quartile spread
+    (acne max_score 8.2-3756.1, p25/p50/p75 47.7/128.0/319.1;
+    hyperpigmentation max_deviation 1.9-64.6, p25/p50/p75
+    7.0/16.8/27.2) — both now split roughly 25% per band across the
+    sample. Redness, texture, and under-eye bands were reasonable on
+    the first guess (real spread across all bands, no rebasing done).
+    Skin tone's undertone skews warm (30/37) even after this — flagged
+    as a known limitation (no lighting/white-balance normalization, a
+    simplified `mean_a + mean_b` warmth proxy rather than true
+    colorimetric undertone classification) rather than blind-patched,
+    since there's no ground-truth undertone label to calibrate against,
+    unlike acne/hyperpigmentation's self-evident single-bucket failure.
+  - **Two real bugs found via live-infra verification** (real Docker
+    stack, real browser, real photo — the same discipline that caught
+    the GL-library and presigned-URL bugs earlier), neither in the new
+    CV logic itself:
+    - `apps/api/app/models.py` isn't bind-mounted into the `worker`
+      service (`infra/docker-compose.yml` only mounts `workers/` and
+      `services/` there — `apps/api` is baked into the image at build
+      time). Adding the `skin_samples` column and editing `models.py`
+      had no effect on a restarted worker container — it was still
+      running the pre-edit code baked into the old image, crashing
+      every `extract_landmarks_task` with `TypeError: 'skin_samples' is
+      an invalid keyword argument for LandmarkSet`. Every prior
+      iteration this session only touched `services/`/`workers/` files,
+      which *are* live-mounted, so a plain restart had always been
+      enough — this is the first time an `apps/api` change needed to
+      reach the worker, and it needs an image rebuild
+      (`docker compose build worker`), not just a restart. Worth
+      remembering for any future `apps/api/app/models.py` change.
+    - An interrupted `npm run build` (run earlier to sanity-check the
+      Phase 2 frontend change) left `apps/web/.next/` in a corrupted
+      mixed dev/build state, causing every `/upload` request to 500
+      with `Cannot find module './102.js'` — unrelated to this
+      feature's code, fixed by stopping the dev server, deleting
+      `.next/`, and restarting clean.
+  - Verified live end-to-end (real dockerized stack + real browser,
+    same harness as the Phase 2 profile-photo verification): a real
+    photo with genuinely visible forehead texture/blemishes (the same
+    AFLW2000-3D sample used to visually verify landmark placement
+    earlier, data/test-photos/aflw2000-3d-sample/image00061.jpg)
+    correctly came back `2.2_acne: "notable visible texture/redness in
+    the forehead area, consistent with visible blemishes"` — real
+    signal matching a real visible condition in the photo, not noise.
+    `ReportView.tsx` needed two fixes to render `2.7_skincare_routine`
+    cleanly: `RECOMMENDATION_LABELS`/`VARIABLE_LABELS` were missing
+    entries for it and all six §2 ids (showed raw ids otherwise), and
+    its `output.routine`/`output.suggestions` shape wasn't handled by
+    the existing `mainValue` fallback chain (fell through to
+    `formatDisplayValue(output)`, which flattened routine text +
+    suggestions + notes into one run-on paragraph that then duplicated
+    the notes bullet list below it) — fixed by adding a `routine`
+    branch to `mainValue` and a dedicated `suggestions` bullet list
+    alongside the existing `notes` one.
+- Everything past Phase 3 (SPEC §6, and the real 3.1 classifier) is
   still a stub raising `NotImplementedError` with a pointer to its
   phase — see the architecture plan's phased roadmap before implementing
   one out of order.

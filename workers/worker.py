@@ -128,6 +128,7 @@ async def extract_landmarks_task(ctx: dict[str, Any], analysis_session_id: str) 
                 analysis_session_id=session_uuid,
                 points=landmark_set.points_as_json(),
                 face_width_reference=landmark_set.face_width_reference,
+                skin_samples=landmark_set.skin_samples_as_json(),
                 extraction_model=landmark_set.extraction_model,
                 extraction_model_version=landmark_set.extraction_model_version,
             )
@@ -161,6 +162,7 @@ async def run_measurement_recommendation_dag_task(ctx: dict[str, Any], analysis_
         landmark_set = PipelineLandmarkSet(
             points=PipelineLandmarkSet.points_from_json(row.points),
             face_width_reference=row.face_width_reference,
+            skin_samples=PipelineLandmarkSet.skin_samples_from_json(row.skin_samples or {}),
             extraction_model=row.extraction_model,
             extraction_model_version=row.extraction_model_version,
         )
