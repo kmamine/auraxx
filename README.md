@@ -1,29 +1,90 @@
-# Auraxx
+<div align="center">
 
-An AI-assisted styling, grooming, and skincare recommendation platform.
+# ✦ Auraxx
+
+**AI-assisted styling, grooming & skincare recommendations — from a single photo.**
+
+Real facial measurements. Real skin analysis. Real recommendations.
+Every number on screen is traceable back to the measurement that produced it.
+
+[![Python](https://img.shields.io/badge/Python-3.12-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
+[![Next.js](https://img.shields.io/badge/Next.js-000000?style=for-the-badge&logo=nextdotjs&logoColor=white)](https://nextjs.org/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
+[![Docker](https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://www.docker.com/)
+
+[![OpenCV](https://img.shields.io/badge/OpenCV-5C3EE8?style=flat-square&logo=opencv&logoColor=white)](https://opencv.org/)
+[![MediaPipe](https://img.shields.io/badge/MediaPipe-0097A7?style=flat-square&logo=google&logoColor=white)](https://developers.google.com/mediapipe)
+[![Redis](https://img.shields.io/badge/Redis-DC382D?style=flat-square&logo=redis&logoColor=white)](https://redis.io/)
+[![SQLAlchemy](https://img.shields.io/badge/SQLAlchemy-D71F00?style=flat-square&logo=sqlalchemy&logoColor=white)](https://www.sqlalchemy.org/)
+[![Supabase](https://img.shields.io/badge/Supabase-3FCF8E?style=flat-square&logo=supabase&logoColor=white)](https://supabase.com/)
+[![MinIO](https://img.shields.io/badge/MinIO-C72E49?style=flat-square&logo=minio&logoColor=white)](https://min.io/)
+[![pytest](https://img.shields.io/badge/pytest-0A9EDC?style=flat-square&logo=pytest&logoColor=white)](https://pytest.org/)
+
+<br>
+
+<img src="docs/screenshots/report-full.png" alt="Auraxx generated report — beard shape, color palette, attention & styling, presentation styling, glasses frames, and skincare routine recommendations, each traceable to the measurement behind it" width="640">
+
+</div>
+
+<br>
+
+## Table of contents
+
+- [What it does](#what-it-does)
+- [Screenshots](#screenshots)
+- [Tech stack](#tech-stack)
+- [Architecture](#architecture)
+- [Calibrated against real photos, not guessed](#calibrated-against-real-photos-not-guessed)
+- [Explore the code](#explore-the-code)
+- [Running locally](#running-locally)
+- [Status](#status)
+
+<br>
+
+## What it does
+
 Clients upload a photo; the system extracts facial measurements and
 skin-condition indicators via classical computer vision, then turns
-them into concrete, actionable recommendations — haircut, beard shape,
-glasses frames, color palette, skincare routine, and grooming
-adjustments.
+them into concrete, actionable recommendations. **Every measurement
+pairs with a recommendation** — nothing is scored or classified just to
+describe bone structure with no action attached.
 
-Built as a full production-style application (real auth, real object
-storage, real background workers, a real Postgres-backed data model) —
-a portfolio project showcasing how to build a complete AI product
-end-to-end, not a notebook demo. See [CLAUDE.md](CLAUDE.md) for the
-full engineering log and [SPEC.md](SPEC.md) for the variable-by-variable
-specification every measurement and recommendation implements.
+| | |
+|---|---|
+| 🧑 **Face geometry** | Face shape, forehead ratio, jaw shape, cheekbone prominence, facial symmetry *(internal use only — never shown as a raw percentage)*, chin projection & width, nose profile |
+| 🧴 **Skin analysis** | Tone/undertone, acne, hyperpigmentation, redness, texture/pore visibility, under-eye condition — plain, non-diagnostic consumer language with a standing dermatologist-referral note, never a diagnosis |
+| 💇 **Hair & color** | Hair color, eye color, hair density, a seasonal color palette for clothing/makeup |
+| 💡 **Styling guidance** | Beard shape, glasses frame shapes, skincare routine, expression/first-impression coaching, and client-preference-driven attention-level & presentation styling — the client always chooses the direction, the system never asserts one |
+
+What's honestly *not* built: ear shape and an age-estimation bracket
+both need a trained model this project doesn't have, so they're
+explicit, documented stubs rather than fabricated guesses. Every
+calibration threshold is derived from real photo output and documented
+with its sample size and confidence — see each module's own docstring
+in `services/pipeline/` before trusting a number in production.
+
+<br>
 
 ## Screenshots
 
-| Upload | Report |
-|---|---|
-| ![Upload form with frontal/profile photo and optional styling-preference selectors](docs/screenshots/upload-with-preferences.png) | ![Full generated report: beard shape, color palette, attention & styling, presentation styling, glasses frames, skincare routine, and other findings, each with a traceable "Why?" panel](docs/screenshots/report-full.png) |
+<table>
+<tr>
+<td align="center" width="50%"><b>Upload</b><br><sub>Frontal + optional profile photo, plus optional styling-preference selectors</sub></td>
+<td align="center" width="50%"><b>Report</b><br><sub>Every recommendation ships with an expandable "Why?" panel</sub></td>
+</tr>
+<tr>
+<td><img src="docs/screenshots/upload-with-preferences.png" alt="Upload form"></td>
+<td><img src="docs/screenshots/report-full.png" alt="Generated report"></td>
+</tr>
+</table>
 
 <details>
-<summary>Under the hood: landmark + skin/hair/eye patch verification</summary>
+<summary><b>Under the hood:</b> landmark + skin/hair/eye patch verification</summary>
+<br>
 
-![Facial landmarks and skin/hair/under-eye sampling patches overlaid on a real test photo](docs/screenshots/landmark-verification.jpg)
+<img src="docs/screenshots/landmark-verification.jpg" alt="Facial landmarks and skin/hair/under-eye sampling patches overlaid on a real test photo" width="500">
 
 Every sampling point above was visually verified against real photos
 before being trusted — this is from the actual verification pass for
@@ -33,43 +94,53 @@ AFLW2000-3D research dataset (see `data/test-photos/*/NOTICE.md` for
 provenance), used for development/calibration only.
 </details>
 
-## What it does
+<br>
 
-Every measurement pairs with a recommendation — nothing is scored or
-classified just to describe bone structure with no action attached:
+## Tech stack
 
-- **Face geometry** — face shape, forehead ratio, jaw shape, cheekbone
-  prominence, facial symmetry (internal use only, never displayed as a
-  raw percentage), chin projection & width, nose profile.
-- **Skin analysis** — tone/undertone, acne, hyperpigmentation, redness,
-  texture/pore visibility, under-eye condition — described in plain,
-  non-diagnostic consumer language with a standing dermatologist-referral
-  note, never a diagnosis.
-- **Hair & color** — hair color, eye color, hair density, a seasonal
-  color palette for clothing/makeup.
-- **Styling guidance** — beard shape recommendation, glasses frame
-  shapes, a skincare routine, expression/first-impression coaching,
-  client-preference-driven attention-level and gendered-presentation
-  styling (the client always chooses the direction; the system never
-  asserts one).
+<table>
+<tr><td valign="top" width="50%">
 
-What's honestly *not* built: ear shape and an age-estimation bracket
-both need a trained model this project doesn't have, so they're
-explicit, documented stubs rather than fabricated guesses. Every
-calibration threshold is derived from real photo output and documented
-with its sample size and confidence — see each module's own docstring
-in `services/pipeline/` before trusting a number in production.
+**Backend**
 
-## Stack
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white)
+![Python](https://img.shields.io/badge/Python_3.12-3776AB?style=flat-square&logo=python&logoColor=white)
+![SQLAlchemy](https://img.shields.io/badge/SQLAlchemy-D71F00?style=flat-square&logo=sqlalchemy&logoColor=white)
+![Alembic](https://img.shields.io/badge/Alembic-D71F00?style=flat-square)
+![Pydantic](https://img.shields.io/badge/Pydantic-E92063?style=flat-square&logo=pydantic&logoColor=white)
+![arq](https://img.shields.io/badge/arq-background_jobs-000000?style=flat-square)
 
-- **Backend**: FastAPI + SQLAlchemy + Alembic (Postgres), arq workers
-  (Redis-backed background jobs), MinIO (S3-compatible object storage)
-- **Computer vision**: MediaPipe Face Landmarker + OpenCV, pure
-  rule-based/classical CV (no trained models) — see `services/pipeline/`
-- **Frontend**: Next.js (App Router)
-- **Auth**: self-hosted Supabase (GoTrue), with a Postgres-level 18+ age
-  gate enforced at account creation
-- **Infra**: Docker Compose for local dev
+**Computer vision** *(no trained models — pure rule-based classical CV)*
+
+![MediaPipe](https://img.shields.io/badge/MediaPipe-0097A7?style=flat-square&logo=google&logoColor=white)
+![OpenCV](https://img.shields.io/badge/OpenCV-5C3EE8?style=flat-square&logo=opencv&logoColor=white)
+![NumPy](https://img.shields.io/badge/NumPy-013243?style=flat-square&logo=numpy&logoColor=white)
+
+</td><td valign="top" width="50%">
+
+**Frontend**
+
+![Next.js](https://img.shields.io/badge/Next.js-000000?style=flat-square&logo=nextdotjs&logoColor=white)
+![React](https://img.shields.io/badge/React-61DAFB?style=flat-square&logo=react&logoColor=black)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)
+
+**Data & infra**
+
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=flat-square&logo=postgresql&logoColor=white)
+![Redis](https://img.shields.io/badge/Redis-DC382D?style=flat-square&logo=redis&logoColor=white)
+![MinIO](https://img.shields.io/badge/MinIO-C72E49?style=flat-square&logo=minio&logoColor=white)
+![Docker Compose](https://img.shields.io/badge/Docker_Compose-2496ED?style=flat-square&logo=docker&logoColor=white)
+![Supabase](https://img.shields.io/badge/Supabase_Auth-3FCF8E?style=flat-square&logo=supabase&logoColor=white)
+
+**Testing**
+
+![pytest](https://img.shields.io/badge/pytest-0A9EDC?style=flat-square&logo=pytest&logoColor=white)
+![Playwright](https://img.shields.io/badge/Playwright-2EAD33?style=flat-square&logo=playwright&logoColor=white)
+
+</td></tr>
+</table>
+
+<br>
 
 ## Architecture
 
@@ -90,8 +161,20 @@ structure:
   every recommendation is traceable back to the measurement it's
   grounded in.
 
+```
+ photo upload                                         generated report
+ ───────────── ▶ validate ▶ extract landmarks ▶  DAG engine  ▶ ──────────────
+  (presigned      + pose       + skin/hair/eye    ┌─────────┐   measurements +
+   MinIO PUT)      guard       patch sampling      │ Layer A │   recommendations,
+                                                    │  then   │   each traceable
+                                                    │ Layer B │   to its inputs
+                                                    └─────────┘
+```
+
 Full details, including every calibration decision and the real bugs
 found along the way, are logged in [CLAUDE.md](CLAUDE.md).
+
+<br>
 
 ## Calibrated against real photos, not guessed
 
@@ -121,6 +204,8 @@ mouths already read as a smile to smile *more*, because a comparison
 was backwards. Full writeups of every calibration pass and every bug
 found this way are in [CLAUDE.md](CLAUDE.md).
 
+<br>
+
 ## Explore the code
 
 | What | Where |
@@ -136,6 +221,8 @@ found this way are in [CLAUDE.md](CLAUDE.md).
 | Report UI with traceable "Why?" panels | [`apps/web/app/upload/ReportView.tsx`](apps/web/app/upload/ReportView.tsx) |
 | Full variable-by-variable spec | [`SPEC.md`](SPEC.md) |
 | Full engineering log (architecture, calibration, every bug found) | [`CLAUDE.md`](CLAUDE.md) |
+
+<br>
 
 ## Running locally
 
@@ -160,6 +247,8 @@ tested against synthetic landmark fixtures). See `CLAUDE.md`'s Commands
 section for the real-photo smoke-test scripts, Supabase stack setup,
 and every local-dev gotcha already found and documented.
 
+<br>
+
 ## Status
 
 Every section of `SPEC.md` (§1 face geometry through §6 color &
@@ -170,3 +259,9 @@ honestly-scoped classical computer vision. It has not been validated
 for production accuracy or commercial use — see each module's
 calibration notes before relying on its output for anything beyond a
 portfolio demo.
+
+<br>
+
+<div align="center">
+<sub>Built as a portfolio project — not a commercial product. See <a href="CLAUDE.md">CLAUDE.md</a> for the full engineering log.</sub>
+</div>
