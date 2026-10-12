@@ -10,6 +10,16 @@ class Settings(BaseSettings):
     redis_url: str = "redis://localhost:6379/0"
 
     s3_endpoint_url: str = "http://localhost:9000"
+    # Presigned upload URLs are followed by the browser directly (never by
+    # the API/worker containers themselves), so they need a hostname the
+    # browser can actually resolve. In the dockerized stack s3_endpoint_url
+    # is the docker-internal hostname ("minio") that only resolves inside
+    # the compose network — a browser on the host gets net::ERR_NAME_NOT_RESOLVED
+    # trying to PUT to it (confirmed via real-browser testing). Falls back
+    # to s3_endpoint_url when unset, so every non-browser caller (scripts
+    # run with the documented localhost env var overrides, prod behind a
+    # single real S3 hostname) is unaffected.
+    s3_public_endpoint_url: str | None = None
     s3_access_key: str = "minioadmin"
     s3_secret_key: str = "minioadmin"
     s3_bucket: str = "facial-analysis-photos"

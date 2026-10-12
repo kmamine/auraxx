@@ -16,6 +16,7 @@ export default function UploadPage() {
   const router = useRouter();
   const [phase, setPhase] = useState<Phase>("checking-auth");
   const [file, setFile] = useState<File | null>(null);
+  const [profileFile, setProfileFile] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [report, setReport] = useState<ReportPublic | null>(null);
   const pollAttempts = useRef(0);
@@ -53,10 +54,19 @@ export default function UploadPage() {
     setError(null);
     setPhase("uploading");
     try {
-      const session = await createAnalysisSession(["frontal"]);
-      const upload = session.uploads[0];
-      await uploadPhoto(upload.upload_url, file);
-      await completeUpload(session.analysis_session_id, upload.photo_upload_id);
+      const captureContexts = profileFile ? ["frontal", "profile"] : ["frontal"];
+      const session = await createAnalysisSession(captureContexts);
+      const uploadsByContext = new Map(session.uploads.map((u) => [u.capture_context, u]));
+      const filesByContext: [string, File][] = [["frontal", file]];
+      if (profileFile) filesByContext.push(["profile", profileFile]);
+
+      for (const [context, contextFile] of filesByContext) {
+        const upload = uploadsByContext.get(context);
+        if (!upload) throw new Error(`Server didn't return an upload target for "${context}".`);
+        await uploadPhoto(upload.upload_url, contextFile);
+        await completeUpload(session.analysis_session_id, upload.photo_upload_id);
+      }
+
       setPhase("processing");
       await pollForReport(session.analysis_session_id);
     } catch (err) {
@@ -67,6 +77,7 @@ export default function UploadPage() {
 
   function reset() {
     setFile(null);
+    setProfileFile(null);
     setReport(null);
     setError(null);
     setPhase("select");
@@ -100,11 +111,20 @@ export default function UploadPage() {
       <div className="card">
         {(phase === "select" || phase === "error") && (
           <>
-            <div className="step-indicator">Step 1 of 1 — select a frontal photo</div>
+            <div className="step-indicator">Frontal photo (required)</div>
             <input
               type="file"
               accept="image/jpeg,image/png"
               onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+            />
+            <div className="step-indicator" style={{ marginTop: "1.25rem" }}>
+              Profile photo (optional — a strong 3/4 turn, not a true
+              side-on shot; enables chin projection and nose profile)
+            </div>
+            <input
+              type="file"
+              accept="image/jpeg,image/png"
+              onChange={(e) => setProfileFile(e.target.files?.[0] ?? null)}
             />
             {error && <p className="error">{error}</p>}
             <button onClick={handleAnalyze} disabled={!file} style={{ marginTop: "1rem" }}>

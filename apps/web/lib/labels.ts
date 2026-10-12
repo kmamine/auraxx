@@ -8,6 +8,9 @@ export const VARIABLE_LABELS: Record<string, string> = {
   "1.3_jaw_shape": "Jaw shape",
   "1.4_cheekbone": "Cheekbone prominence",
   "1.5_symmetry": "Facial symmetry",
+  "1.6_ear_shape": "Ear shape",
+  "1.7_chin": "Chin projection & width",
+  "1.8_nose_profile": "Nose profile",
   "3.1_hair_density": "Hair density",
 };
 

@@ -18,11 +18,11 @@ from .config import get_settings
 UPLOAD_URL_EXPIRY_SECONDS = 300
 
 
-def _client():
+def _client(endpoint_url: str | None = None):
     settings = get_settings()
     return boto3.client(
         "s3",
-        endpoint_url=settings.s3_endpoint_url,
+        endpoint_url=endpoint_url or settings.s3_endpoint_url,
         aws_access_key_id=settings.s3_access_key,
         aws_secret_access_key=settings.s3_secret_key,
         region_name=settings.s3_region,
@@ -35,8 +35,13 @@ def build_object_key(analysis_session_id: uuid.UUID, capture_context: str) -> st
 
 
 def generate_presigned_upload_url(object_key: str) -> str:
+    """Signed with s3_public_endpoint_url (see config.py) — this URL is
+    followed by the browser directly, never by the API/worker themselves,
+    so it must use a hostname the browser can resolve, not the
+    docker-internal one the containers use for their own S3 access."""
     settings = get_settings()
-    return _client().generate_presigned_url(
+    public_client = _client(settings.s3_public_endpoint_url)
+    return public_client.generate_presigned_url(
         "put_object",
         Params={"Bucket": settings.s3_bucket, "Key": object_key},
         ExpiresIn=UPLOAD_URL_EXPIRY_SECONDS,

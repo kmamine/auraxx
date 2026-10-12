@@ -13,10 +13,23 @@ def test_beard_round_jaw_no_notes_for_neutral_inputs():
         "1.1_face_shape": {"category": "oval"},
         "1.3_jaw_shape": {"category": "round"},
         "1.5_symmetry": {"band": "low"},
+        "1.7_chin": {"width": "average", "projection": "average projection"},
         "3.1_hair_density": {"density": "medium"},
     }
     result = beard.compute(inputs)
     assert "squared-off" in result["beard_shape"]
+    assert result["notes"] == []
+
+
+def test_beard_no_note_when_chin_not_assessed():
+    inputs = {
+        "1.1_face_shape": {"category": "oval"},
+        "1.3_jaw_shape": {"category": "round"},
+        "1.5_symmetry": {"band": "low"},
+        "1.7_chin": {"width": "average", "projection": "not assessed (no profile photo provided)"},
+        "3.1_hair_density": {"density": "medium"},
+    }
+    result = beard.compute(inputs)
     assert result["notes"] == []
 
 
@@ -25,10 +38,37 @@ def test_beard_notes_appear_for_thin_hair_and_asymmetry():
         "1.1_face_shape": {"category": "oval"},
         "1.3_jaw_shape": {"category": "tapered"},
         "1.5_symmetry": {"band": "high"},
+        "1.7_chin": {"width": "average", "projection": "average projection"},
         "3.1_hair_density": {"density": "thin"},
     }
     result = beard.compute(inputs)
     assert len(result["notes"]) == 2
+
+
+def test_beard_note_for_weaker_chin_projection():
+    inputs = {
+        "1.1_face_shape": {"category": "oval"},
+        "1.3_jaw_shape": {"category": "round"},
+        "1.5_symmetry": {"band": "low"},
+        "1.7_chin": {"width": "narrow", "projection": "weaker projection"},
+        "3.1_hair_density": {"density": "medium"},
+    }
+    result = beard.compute(inputs)
+    assert len(result["notes"]) == 1
+    assert "fuller coverage" in result["notes"][0]
+
+
+def test_beard_note_for_strong_chin_projection():
+    inputs = {
+        "1.1_face_shape": {"category": "oval"},
+        "1.3_jaw_shape": {"category": "round"},
+        "1.5_symmetry": {"band": "low"},
+        "1.7_chin": {"width": "wide", "projection": "strong projection"},
+        "3.1_hair_density": {"density": "medium"},
+    }
+    result = beard.compute(inputs)
+    assert len(result["notes"]) == 1
+    assert "already reads with definition" in result["notes"][0]
 
 
 def test_glasses_round_face_gets_angular_frames():

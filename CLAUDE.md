@@ -272,6 +272,50 @@ structure — the split matters, don't blur it when adding a variable:
   dev-environment/orchestration one (the `db` startup race above; a
   stray Next.js process left over from an earlier session holding port
   3000 and a lock on `.next/trace`, unrelated to this feature).
+  **`/upload` now supports an optional second (profile) photo** — a
+  second `<input type=file>` ("Profile photo (optional...)"), and
+  `handleAnalyze` requests `capture_contexts: ["frontal", "profile"]`
+  and uploads/completes both when one is chosen, matching the backend's
+  two-photo pipeline (see the Phase 2 note above). `VARIABLE_LABELS`
+  gained `1.6_ear_shape`/`1.7_chin`/`1.8_nose_profile`. Verified the same
+  way as the rest of this feature — real browser (Playwright), two real
+  upscaled AFLW2000-3D photos, seeded auth token — and this run caught
+  two more real bugs, same "only a real browser catches this" lesson as
+  the CORS one above:
+  - **Presigned upload URLs used the docker-internal MinIO hostname**,
+    unresolvable by a browser running on the host
+    (`net::ERR_NAME_NOT_RESOLVED` on the PUT). `S3_ENDPOINT_URL=http://minio:9000`
+    is correct for the API/worker containers' own server-to-MinIO calls
+    but was also being used to *sign* the URL the browser has to follow
+    directly. Fixed with a second setting,
+    `S3_PUBLIC_ENDPOINT_URL` (`apps/api/app/config.py`, defaults to
+    `s3_endpoint_url` if unset so every non-browser caller is
+    unaffected) — `storage.generate_presigned_upload_url` now signs
+    with it specifically, while `download_to_path`/`delete_object` keep
+    using the internal one. Set to `http://localhost:9000` in
+    `infra/.env`(.example) since MinIO's ports are published to the host.
+  - **`services/pipeline/recommendations/beard.py` never actually
+    consumed chin projection (1.7)**, despite SPEC.md's own 1.7 section
+    explicitly saying its output is "used alongside 1.3, not standalone"
+    and "refines beard fullness recommendation" — a real violation of
+    CLAUDE.md principle 1/3 (every measurement ships with a consuming
+    recommendation) that the registry's traceability mechanism can't
+    catch on its own, since it only enforces that declared `requires`
+    get traced, not that a measurement SPEC says should be consumed
+    actually is anywhere. Found while checking why the new `1.7_chin`
+    variable had no recommendation surfacing it in the UI. Fixed:
+    `4.1_beard_shape` now also `requires=(..., "1.7_chin", ...)` and adds
+    a note for "weaker projection" (recommend fuller chin coverage) or
+    "strong projection" (either trimmed or full works) — no note for
+    "average" or "not assessed". `1.8_nose_profile` has no equivalent fix
+    yet: SPEC maps it to makeup contouring guidance, which is §6 (color/
+    wardrobe) and genuinely unbuilt — that's an honest scope gap, not a
+    bug, tracked alongside the rest of §6 below, not a measurement
+    silently going nowhere by oversight. Confirmed in the real-browser
+    report: the beard recommendation's "Why?" panel now lists "Chin
+    projection & width: average · weaker projection" and its notes
+    include the new chin-driven line, alongside symmetry still correctly
+    hidden as "internal measurement (not displayed)".
 - **Photo retention/purge is implemented** (`workers/retention.py`) —
   closes the architecture plan §7 gap that existed since Phase 0 (the
   `retain_until` timestamp was on `PhotoUpload` from the start, but

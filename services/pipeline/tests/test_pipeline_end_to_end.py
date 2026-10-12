@@ -57,6 +57,9 @@ def test_full_phase1_graph_runs_end_to_end():
     beard_result = recommendations_out["4.1_beard_shape"]
     assert "1.5_symmetry" in beard_result.input_measurement_ids
     assert "1.3_jaw_shape" in beard_result.input_measurement_ids
+    # SPEC.md 1.7's own wording: chin projection "refines beard fullness
+    # recommendation" -- it must not be a measurement with no consumer.
+    assert "1.7_chin" in beard_result.input_measurement_ids
 
     glasses_result = recommendations_out["5.1_glasses_frames"]
     assert "1.1_face_shape" in glasses_result.input_measurement_ids

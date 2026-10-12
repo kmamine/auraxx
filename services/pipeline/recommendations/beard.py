@@ -2,11 +2,13 @@
 
 Layer B recommendation node. Primary driver is jaw shape (1.3), refined
 by hair density (3.1, currently a Phase 1 placeholder — see
-measurements/hair_density.py) and facial symmetry (1.5, internal-only —
-consumed here for its qualitative band, never exposed further). Follows
-CLAUDE.md principle 2 (correlational, not diagnostic language) and
-principle 1 (recommendation always ships with the measurement it's
-grounded in, surfaced via `rationale`).
+measurements/hair_density.py), facial symmetry (1.5, internal-only —
+consumed here for its qualitative band, never exposed further), and chin
+projection (1.7 — SPEC.md's own wording: chin's output is "used alongside
+1.3, not standalone" and explicitly maps to "refines beard fullness
+recommendation"). Follows CLAUDE.md principle 2 (correlational, not
+diagnostic language) and principle 1 (recommendation always ships with
+the measurement it's grounded in, surfaced via `rationale`).
 """
 
 from __future__ import annotations
@@ -51,12 +53,13 @@ _BEARD_BY_JAW_SHAPE: dict[str, dict[str, str]] = {
 @registry.register(
     id="4.1_beard_shape",
     kind=NodeKind.RECOMMENDATION,
-    requires=("1.1_face_shape", "1.3_jaw_shape", "1.5_symmetry", "3.1_hair_density"),
+    requires=("1.1_face_shape", "1.3_jaw_shape", "1.5_symmetry", "1.7_chin", "3.1_hair_density"),
 )
 def compute(inputs: Mapping[str, Any]) -> Any:
     jaw_shape = inputs["1.3_jaw_shape"]["category"]
     hair_density = inputs["3.1_hair_density"]["density"]
     symmetry_band = inputs["1.5_symmetry"]["band"]
+    chin_projection = inputs["1.7_chin"]["projection"]
 
     base = _BEARD_BY_JAW_SHAPE.get(jaw_shape, _BEARD_BY_JAW_SHAPE["tapered"])
 
@@ -72,6 +75,16 @@ def compute(inputs: Mapping[str, Any]) -> Any:
             "or slightly asymmetric beard line can work with that rather "
             "than against it; favoring a consistent camera angle in photos "
             "helps too."
+        )
+    if chin_projection == "weaker projection":
+        notes.append(
+            "A less-projected chin commonly reads with more visual balance "
+            "when the beard adds fuller coverage right at the chin."
+        )
+    elif chin_projection == "strong projection":
+        notes.append(
+            "A strongly projected chin already reads with definition — both "
+            "a closer-trimmed, defined beard and a fuller one work here."
         )
 
     return {
