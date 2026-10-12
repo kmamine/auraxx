@@ -414,19 +414,37 @@ structure — the split matters, don't blur it when adding a variable:
     never-submitted profile doesn't block the report, it just means
     chin/nose_profile report "not assessed"). `extract_landmarks_task`
     now fetches the latest valid frontal and (if any) profile photo and
-    calls `extract_landmark_set(frontal_path, profile_path)`. **This
-    DB-orchestration layer is code-reviewed against the existing
-    `extract_landmarks_task` query patterns and the CV layer underneath
-    it is real-data verified (see above), but — unlike the Phase 0
-    upload→report flow and the retention job — not yet exercised against
-    live Postgres/Redis/MinIO.** The two-photo gate's race behavior (both
-    photos' validation tasks finishing around the same moment, each
-    independently deciding extraction is "ready" and enqueueing it twice)
-    is reasoned-through, not infra-tested — likely harmless given
-    `extract_landmarks_task`/the DAG task already pick "latest" rows and
-    upsert the Report, but unconfirmed. Revisit with a
-    `scripts/smoke_test_api_flow.py`-style run (frontal + profile) before
-    trusting this beyond local dev.
+    calls `extract_landmark_set(frontal_path, profile_path)`.
+    **Since verified live**: `scripts/smoke_test_api_flow.py` now takes
+    an optional second (profile) photo argument and asserts
+    `1.7_chin`/`1.8_nose_profile` come back assessed, not stubbed. Run
+    against the real dockerized stack (`infra/docker-compose.yml` —
+    Postgres/Redis/MinIO/api/worker all real, migrations applied) with
+    two real upscaled AFLW2000-3D photos (mismatched identity, a
+    plumbing test): full `POST /analysis-sessions` → two presigned
+    MinIO PUTs → two `.../complete` calls → poll → report, all real.
+    `_ready_for_extraction()`'s gate worked correctly (extraction waited
+    for both photos). The two-photo gate's exact race behavior if both
+    validations finish in the same instant (each independently deciding
+    "ready" and enqueueing extraction twice) wasn't specifically
+    provoked, but is low-risk given `extract_landmarks_task`/the DAG task
+    already pick "latest" rows and upsert the Report.
+  - **This run caught a real, previously-latent Docker-image bug,
+    unrelated to Phase 2's own logic but blocking every containerized
+    photo validation, Phase 1 included.** `apps/api/Dockerfile` (shared
+    by both the `api` and `worker` services) installed `libgl1`/
+    `libglib2.0-0` for opencv/mediapipe but not the GL/EGL chain
+    mediapipe's Tasks API natively dlopen's even for CPU-only inference.
+    First real run failed every `validate_photo_task` with
+    `OSError: libEGL.so.1: cannot open shared object file`; adding only
+    `libegl1` then surfaced `libGLESv2.so.2` missing next. Fixed by
+    installing the full chain at once: `libegl1 libgles2 libsm6 libxext6
+    libxrender1`, confirmed by rebuilding both images and getting a real
+    report back. This had apparently never been caught because earlier
+    Phase 0/1 live-infra verification (see the upload→report flow note
+    below) used a worker process run directly on the host, not the
+    dockerized `worker` service — the container path itself was untested
+    until this run.
   - **Dataset**: DigiFace-1M (checked via `remotezip` over its Azure
     blob host) turned out to be 112×112 frontal-only face-recognition
     crops — useless for pose-angle work regardless of license. Pivoted

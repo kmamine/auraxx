@@ -4,6 +4,13 @@ presigned MinIO URL, mark it complete (enqueues the arq job chain), poll
 the report endpoint, and assert the response shape (including that the
 internal-only symmetry measurement never leaks into the public report).
 
+An optional second photo is treated as a profile capture — exercises the
+worker's two-photo path (workers/worker.py's `_ready_for_extraction` gate
++ dual-photo `extract_landmark_set`) and asserts the profile-gated
+measurements (1.7_chin's projection, 1.8_nose_profile) come back assessed
+rather than "not assessed", proving the second photo actually reached the
+extractor rather than silently being ignored.
+
 Needs, all running first:
   - `docker compose -f infra/docker-compose.yml up -d postgres redis minio`
   - Alembic migrations applied: `cd apps/api && alembic upgrade head`
@@ -17,7 +24,7 @@ override with localhost variants, e.g.:
     REDIS_URL=redis://localhost:6379/0
     S3_ENDPOINT_URL=http://localhost:9000
 
-Usage: python scripts/smoke_test_api_flow.py [path/to/photo.jpg]
+Usage: python scripts/smoke_test_api_flow.py [path/to/frontal.jpg] [path/to/profile.jpg]
 """
 
 from __future__ import annotations
@@ -62,33 +69,44 @@ def make_test_jwt(secret: str) -> str:
 def main() -> None:
     settings = get_settings()
     default_photo = REPO_ROOT / "data" / "test-photos" / "sfhq-sample" / "SFHQ_pt3_00000010.jpg"
-    photo_path = Path(sys.argv[1]) if len(sys.argv) > 1 else default_photo
-    if not photo_path.exists():
-        print(f"No photo at {photo_path} — pass a path or populate data/test-photos/.")
+    frontal_path = Path(sys.argv[1]) if len(sys.argv) > 1 else default_photo
+    profile_path = Path(sys.argv[2]) if len(sys.argv) > 2 else None
+    if not frontal_path.exists():
+        print(f"No photo at {frontal_path} — pass a path or populate data/test-photos/.")
+        sys.exit(1)
+    if profile_path is not None and not profile_path.exists():
+        print(f"No profile photo at {profile_path}.")
         sys.exit(1)
 
     headers = {"Authorization": f"Bearer {make_test_jwt(settings.supabase_jwt_secret)}"}
+    capture_contexts = ["frontal", "profile"] if profile_path is not None else ["frontal"]
 
     with TestClient(app) as client:
-        r = client.post("/analysis-sessions", json={"capture_contexts": ["frontal"]}, headers=headers)
+        r = client.post("/analysis-sessions", json={"capture_contexts": capture_contexts}, headers=headers)
         print("POST /analysis-sessions ->", r.status_code)
         r.raise_for_status()
         body = r.json()
         session_id = body["analysis_session_id"]
-        upload = body["uploads"][0]
+        uploads_by_context = {u["capture_context"]: u for u in body["uploads"]}
 
-        put_resp = httpx.put(
-            upload["upload_url"], content=photo_path.read_bytes(), headers={"Content-Type": "image/jpeg"}
-        )
-        print("PUT to presigned URL ->", put_resp.status_code)
-        put_resp.raise_for_status()
+        photo_paths = {"frontal": frontal_path}
+        if profile_path is not None:
+            photo_paths["profile"] = profile_path
 
-        r = client.post(
-            f"/analysis-sessions/{session_id}/photos/{upload['photo_upload_id']}/complete",
-            headers=headers,
-        )
-        print("POST .../complete ->", r.status_code)
-        r.raise_for_status()
+        for context, path in photo_paths.items():
+            upload = uploads_by_context[context]
+            put_resp = httpx.put(
+                upload["upload_url"], content=path.read_bytes(), headers={"Content-Type": "image/jpeg"}
+            )
+            print(f"PUT {context} to presigned URL ->", put_resp.status_code)
+            put_resp.raise_for_status()
+
+            r = client.post(
+                f"/analysis-sessions/{session_id}/photos/{upload['photo_upload_id']}/complete",
+                headers=headers,
+            )
+            print(f"POST .../complete ({context}) ->", r.status_code)
+            r.raise_for_status()
 
         report = None
         for attempt in range(POLL_ATTEMPTS):
@@ -109,8 +127,22 @@ def main() -> None:
         variable_ids = {m["variable_id"] for m in report["measurements"]}
         assert "1.5_symmetry" not in variable_ids, "internal-only measurement leaked into public report!"
         assert "1.1_face_shape" in variable_ids
+        assert "1.6_ear_shape" not in variable_ids, "stub measurement should never appear in output"
         rec_ids = {rec["recommendation_id"] for rec in report["recommendations"]}
         assert {"4.1_beard_shape", "5.1_glasses_frames"} <= rec_ids
+
+        if profile_path is not None:
+            chin = next(m for m in report["measurements"] if m["variable_id"] == "1.7_chin")
+            nose = next(m for m in report["measurements"] if m["variable_id"] == "1.8_nose_profile")
+            assert chin["display_value"]["projection"] != "not assessed (no profile photo provided)", (
+                "profile photo was uploaded but chin projection still reports not-assessed — "
+                "worker's two-photo path isn't actually feeding the profile photo to the extractor"
+            )
+            assert nose["display_value"]["category"] != "not assessed (no profile photo provided)", (
+                "profile photo was uploaded but nose_profile still reports not-assessed"
+            )
+            print("\nProfile-photo path confirmed: chin/nose_profile came back assessed, not stubbed.")
+
         print("\nAll assertions passed.")
 
 
