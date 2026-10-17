@@ -35,7 +35,18 @@ class Settings(BaseSettings):
     # Self-hosted Supabase Auth (GoTrue) — see infra/supabase/. Must match
     # that stack's JWT_SECRET exactly; apps/api verifies tokens directly
     # (stateless HS256) rather than calling back into Supabase per request.
-    supabase_jwt_secret: str = "dev_secret_change_me_min_32_chars_long"
+    #
+    # Deliberately NO default here (unlike database_url/s3_* above): this
+    # value is the entire trust boundary for authentication — anyone who
+    # knows it can forge a JWT claiming to be any user, any age, bypassing
+    # every auth and age-gate check in the app. A hardcoded fallback would
+    # be a real, publicly-committed secret (this file is on GitHub); if
+    # SUPABASE_JWT_SECRET is ever unset in a real deployment, failing to
+    # boot is correct, not a silent insecure start. Settings() raises a
+    # pydantic ValidationError if this isn't provided via env var or
+    # infra/.env (see generate-keys.sh in CLAUDE.md's Commands section for
+    # how the real value is produced).
+    supabase_jwt_secret: str
     # Reachable from inside a container on Docker Desktop; see CLAUDE.md
     # for the Linux caveat (needs extra_hosts: host-gateway).
     supabase_url: str = "http://host.docker.internal:8010"
