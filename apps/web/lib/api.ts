@@ -27,6 +27,7 @@ export interface PhotoUploadTarget {
   photo_upload_id: string;
   capture_context: string;
   upload_url: string;
+  upload_fields: Record<string, string>;
   object_storage_key: string;
 }
 
@@ -48,14 +49,16 @@ export async function createAnalysisSession(
   return response.json();
 }
 
-export async function uploadPhoto(uploadUrl: string, file: File): Promise<void> {
+export async function uploadPhoto(target: PhotoUploadTarget, file: File): Promise<void> {
   // Goes straight to object storage, never through apps/api — see the
   // architecture plan section 1 (raw photo bytes never transit the API).
-  const response = await fetch(uploadUrl, {
-    method: "PUT",
-    headers: { "Content-Type": "image/jpeg" },
-    body: file,
-  });
+  // Presigned POST (not PUT): S3/MinIO enforces the Content-Length-Range
+  // condition baked into upload_fields server-side, so an oversized file
+  // is rejected before it's ever stored. The "file" field must be last.
+  const form = new FormData();
+  for (const [key, value] of Object.entries(target.upload_fields)) form.append(key, value);
+  form.append("file", file);
+  const response = await fetch(target.upload_url, { method: "POST", body: form });
   if (!response.ok) throw new Error(`Photo upload failed (${response.status}).`);
 }
 

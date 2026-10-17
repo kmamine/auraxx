@@ -75,7 +75,7 @@ export default function SignupPage() {
     <main>
       <h1>Create an account</h1>
       <p className="subtitle">
-        Clients only — you must be 18 or older. See our note on photo handling below.
+        Clients only. You must be 18 or older. See our note on photo handling below.
       </p>
       <form onSubmit={handleSubmit}>
         <label>

@@ -1,6 +1,8 @@
 "use client";
 
+import { Mark } from "../../components/Mark";
 import type { ReportPublic } from "../../lib/api";
+import { COLOR_NAME_HEX } from "../../lib/colorNames";
 import { RECOMMENDATION_LABELS, VARIABLE_LABELS, formatDisplayValue } from "../../lib/labels";
 
 export default function ReportView({ report }: { report: ReportPublic }) {
@@ -19,11 +21,14 @@ export default function ReportView({ report }: { report: ReportPublic }) {
     <div>
       <h2>Your recommendations</h2>
       <p className="muted">
-        Every recommendation below is grounded in a specific measurement from your photo —
-        expand &ldquo;Why?&rdquo; to see it.
+        Every recommendation below is grounded in a specific measurement from your photo. Expand &ldquo;Why?&rdquo;
+        to see it.
       </p>
       {report.recommendations.map((rec) => {
         const output = rec.output;
+        const exampleColors = Array.isArray(output.example_colors)
+          ? (output.example_colors as string[]).filter((name) => name in COLOR_NAME_HEX)
+          : [];
         const mainValue =
           (output.beard_shape as string | undefined) ??
           (Array.isArray(output.recommended_frame_shapes)
@@ -32,7 +37,7 @@ export default function ReportView({ report }: { report: ReportPublic }) {
           (output.routine as string | undefined) ??
           (typeof output.palette === "string"
             ? Array.isArray(output.example_colors) && output.example_colors.length > 0
-              ? `${output.palette} — ${(output.example_colors as string[]).join(", ")}`
+              ? `${output.palette}: ${(output.example_colors as string[]).join(", ")}`
               : output.palette
             : undefined) ??
           (output.current_presentation as string | undefined) ??
@@ -43,6 +48,18 @@ export default function ReportView({ report }: { report: ReportPublic }) {
           <div className="recommendation" key={rec.recommendation_id}>
             <h3>{RECOMMENDATION_LABELS[rec.recommendation_id] ?? rec.recommendation_id}</h3>
             <p>{mainValue}</p>
+            {exampleColors.length > 0 && (
+              <div className="palette-swatches">
+                {exampleColors.map((name) => (
+                  <div
+                    key={name}
+                    className="sw"
+                    style={{ background: COLOR_NAME_HEX[name] }}
+                    title={name}
+                  />
+                ))}
+              </div>
+            )}
             {typeof output.rationale === "string" && <p className="muted">{output.rationale}</p>}
             {Array.isArray(output.suggestions) && output.suggestions.length > 0 && (
               <ul>
@@ -59,15 +76,20 @@ export default function ReportView({ report }: { report: ReportPublic }) {
               </ul>
             )}
             <details className="why">
-              <summary>Why?</summary>
+              <summary>
+                <Mark size={13} className="mark-icon" />
+                Why?
+              </summary>
               {rec.input_measurement_ids.map((variableId) => {
                 const measurement = measurementById.get(variableId);
                 return (
                   <div className="measurement-row" key={variableId}>
-                    <strong>{VARIABLE_LABELS[variableId] ?? variableId}:</strong>{" "}
-                    {measurement
-                      ? formatDisplayValue(measurement.display_value)
-                      : "internal measurement (not displayed)"}
+                    <span className="label">{VARIABLE_LABELS[variableId] ?? variableId}</span>
+                    <span className="value measurement">
+                      {measurement
+                        ? formatDisplayValue(measurement.display_value)
+                        : "internal measurement (not displayed)"}
+                    </span>
                   </div>
                 );
               })}
@@ -82,7 +104,8 @@ export default function ReportView({ report }: { report: ReportPublic }) {
           <p className="muted">Not tied to a specific recommendation above, but still from your photo.</p>
           {unreferencedMeasurements.map((m) => (
             <div className="measurement-row" key={m.variable_id}>
-              <strong>{VARIABLE_LABELS[m.variable_id] ?? m.variable_id}:</strong> {formatDisplayValue(m.display_value)}
+              <span className="label">{VARIABLE_LABELS[m.variable_id] ?? m.variable_id}</span>
+              <span className="value measurement">{formatDisplayValue(m.display_value)}</span>
             </div>
           ))}
         </div>

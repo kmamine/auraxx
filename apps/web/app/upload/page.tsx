@@ -68,7 +68,7 @@ export default function UploadPage() {
       for (const [context, contextFile] of filesByContext) {
         const upload = uploadsByContext.get(context);
         if (!upload) throw new Error(`Server didn't return an upload target for "${context}".`);
-        await uploadPhoto(upload.upload_url, contextFile);
+        await uploadPhoto(upload, contextFile);
         await completeUpload(session.analysis_session_id, upload.photo_upload_id);
       }
 
@@ -113,7 +113,7 @@ export default function UploadPage() {
     <main>
       <h1>Upload a photo</h1>
       <p className="subtitle">
-        A clear, well-lit, forward-facing photo works best — no sunglasses, hats, or heavy shadows.
+        A clear, well-lit, forward-facing photo works best. No sunglasses, hats, or heavy shadows.
       </p>
       <div className="card">
         {(phase === "select" || phase === "error") && (
@@ -125,7 +125,7 @@ export default function UploadPage() {
               onChange={(e) => setFile(e.target.files?.[0] ?? null)}
             />
             <div className="step-indicator" style={{ marginTop: "1.25rem" }}>
-              Profile photo (optional — a strong 3/4 turn, not a true
+              Profile photo (optional: a strong 3/4 turn, not a true
               side-on shot; enables chin projection and nose profile)
             </div>
             <input
@@ -137,7 +137,7 @@ export default function UploadPage() {
               Styling goals (both optional)
             </div>
             <label style={{ display: "block", marginTop: "0.5rem" }}>
-              Attention level —{" "}
+              Attention level:{" "}
               <select value={attentionGoal} onChange={(e) => setAttentionGoal(e.target.value)}>
                 <option value="">No preference</option>
                 <option value="stand_out">Stand out more</option>
@@ -146,7 +146,7 @@ export default function UploadPage() {
               </select>
             </label>
             <label style={{ display: "block", marginTop: "0.5rem" }}>
-              Presentation —{" "}
+              Presentation:{" "}
               <select value={presentationGoal} onChange={(e) => setPresentationGoal(e.target.value)}>
                 <option value="">No preference</option>
                 <option value="more_structured">Lean more structured</option>
@@ -163,7 +163,7 @@ export default function UploadPage() {
         {phase === "uploading" && <p className="muted">Uploading your photo…</p>}
         {phase === "processing" && (
           <p className="muted">
-            Analyzing your photo — extracting measurements and building recommendations…
+            Analyzing your photo. Extracting measurements and building recommendations&hellip;
           </p>
         )}
       </div>

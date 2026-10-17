@@ -34,7 +34,7 @@ export const RECOMMENDATION_LABELS: Record<string, string> = {
 };
 
 export function formatDisplayValue(value: unknown): string {
-  if (value == null) return "—";
+  if (value == null) return "n/a";
   if (typeof value === "string") return value;
   if (Array.isArray(value)) return value.map(formatDisplayValue).join(", ");
   if (typeof value === "object") {
