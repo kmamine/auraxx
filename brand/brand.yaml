@@ -1,0 +1,28 @@
+schema_version: 1
+slug: auraxx
+name: Auraxx
+one_liner: Stop guessing what actually suits you. Upload a photo and get real haircut, beard, color, and skincare advice, with the reason behind every suggestion.
+tagline: ""
+archetype: "Sage (truth-teller, shows its work, never oversells)"
+status: draft
+stage: "portfolio/demo"
+industry: "AI-assisted personal styling & grooming"
+languages: [en]
+links:
+  domain: ""
+  repo: ""
+created: 2026-10-13
+updated: 2026-10-15
+version: 1
+artifacts:
+  context: true
+  naming: false
+  strategy: false
+  architecture: false
+  identity: true
+  voice: true
+  messaging: false
+  positioning: true
+  story: false
+  guidelines: false
+  audit: false
