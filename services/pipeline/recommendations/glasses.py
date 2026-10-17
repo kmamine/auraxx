@@ -36,7 +36,7 @@ def compute(inputs: Mapping[str, Any]) -> Any:
 
     frame_shapes = _FRAME_RULES.get(face_shape, _FRAME_RULES["oval"])
     rationale = (
-        f"Your face reads as {face_shape} — frames with a contrasting "
+        f"Your face reads as {face_shape}. Frames with a contrasting "
         "silhouette commonly read as balanced against that shape."
     )
 

@@ -44,7 +44,7 @@ _CHECK_PATCHES = ("forehead", "cheek_left", "cheek_right", "chin")
 
 _DERMATOLOGIST_NOTE = (
     "If breakouts are persistent, painful, or not improving with an over-the-counter routine, a "
-    "dermatologist can give a proper read on it — this is a general visual observation, not a diagnosis."
+    "dermatologist can give a proper read on it. This is a general visual observation, not a diagnosis."
 )
 
 

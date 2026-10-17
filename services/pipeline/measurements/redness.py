@@ -25,8 +25,8 @@ from typing import Any, Mapping
 from ..engine import LANDMARK_SET_INPUT, NodeKind, Visibility, registry
 
 _DERMATOLOGIST_NOTE = (
-    "If this looks persistent or severe to you, a dermatologist can give a proper read on it — "
-    "this is a general visual observation, not a diagnosis."
+    "If this looks persistent or severe to you, a dermatologist can give a proper read on it. "
+    "This is a general visual observation, not a diagnosis."
 )
 
 

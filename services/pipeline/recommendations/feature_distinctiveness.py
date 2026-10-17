@@ -64,8 +64,8 @@ def compute(inputs: Mapping[str, Any]) -> Any:
         return {
             "status": "awaiting your preference",
             "rationale": (
-                "This is only used to inform a styling choice you make, not a verdict on your face — "
-                "let us know if you'd rather draw more attention, less attention, or keep things as-is."
+                "This is only used to inform a styling choice you make, not a verdict on your face. "
+                "Let us know if you'd rather draw more attention, less attention, or keep things as-is."
             ),
             "suggestions": [],
         }

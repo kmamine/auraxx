@@ -32,7 +32,7 @@ _CHECK_PATCHES = ("forehead", "cheek_left", "cheek_right", "chin")
 
 _DERMATOLOGIST_NOTE = (
     "If any dark spots look new, are changing, or concern you, a dermatologist can give a proper "
-    "read on them — this is a general visual observation, not a diagnosis."
+    "read on them. This is a general visual observation, not a diagnosis."
 )
 
 

@@ -79,12 +79,12 @@ def compute(inputs: Mapping[str, Any]) -> tuple[Any, Any]:
     notes: list[str] = []
     if furrow_ratio < _FURROW_RATIO_THRESHOLD:
         notes.append(
-            "Your brow reads a little furrowed in this shot — a more relaxed brow often reads as more approachable in headshots."
+            "Your brow reads a little furrowed in this shot. A more relaxed brow often reads as more approachable in headshots."
         )
     if upturn_fraction > _UPTURN_FRACTION_THRESHOLD:
         notes.append("A slight mouth-corner lift in your next shot can read as a touch warmer/more open.")
     if asymmetry_ratio > _ASYMMETRY_RATIO_THRESHOLD:
-        notes.append("Your smile reads a little asymmetric here — not an issue, just something a relaxed, natural smile can even out.")
+        notes.append("Your smile reads a little asymmetric here. Not an issue, just something a relaxed, natural smile can even out.")
 
     if not notes:
         finding = "Your expression reads relaxed and open in this shot."

@@ -28,7 +28,7 @@ _BEARD_BY_JAW_SHAPE: dict[str, dict[str, str]] = {
     "square": {
         "shape": "rounded beard line, softly tapered at the jaw corners",
         "rationale": (
-            "A square/angular jaw already has strong definition — a rounder "
+            "A square/angular jaw already has strong definition. A rounder "
             "beard line softens it; keep it closer-shaved instead if you'd "
             "rather keep the angularity."
         ),
@@ -71,7 +71,7 @@ def compute(inputs: Mapping[str, Any]) -> Any:
         )
     if symmetry_band in ("moderate", "high"):
         notes.append(
-            "Your features read with some natural asymmetry — a side part "
+            "Your features read with some natural asymmetry. A side part "
             "or slightly asymmetric beard line can work with that rather "
             "than against it; favoring a consistent camera angle in photos "
             "helps too."
@@ -83,7 +83,7 @@ def compute(inputs: Mapping[str, Any]) -> Any:
         )
     elif chin_projection == "strong projection":
         notes.append(
-            "A strongly projected chin already reads with definition — both "
+            "A strongly projected chin already reads with definition. Both "
             "a closer-trimmed, defined beard and a fuller one work here."
         )
 
