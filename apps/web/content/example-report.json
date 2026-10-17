@@ -1,0 +1,323 @@
+{
+  "analysis_session_id": "example",
+  "measurements": [
+    {
+      "variable_id": "2.2_acne",
+      "raw_value": {
+        "has_skin_data": true,
+        "max_score": 20.91132343750002,
+        "region": "chin",
+        "severity": "none"
+      },
+      "display_value": {
+        "severity": "none",
+        "finding": "no notable breakout activity detected"
+      }
+    },
+    {
+      "variable_id": "1.4_cheekbone",
+      "raw_value": {
+        "prominence_ratio": 1.1630445140146073,
+        "vertical_ratio": 0.18635751053260421,
+        "prominence": "high and prominent",
+        "vertical_position": "high (near the eyes)"
+      },
+      "display_value": {
+        "prominence": "high and prominent",
+        "vertical_position": "high (near the eyes)"
+      }
+    },
+    {
+      "variable_id": "1.7_chin",
+      "raw_value": {
+        "chin_width": 0.1435014202598242,
+        "width_ratio": 0.32071197659673195,
+        "width_category": "average",
+        "has_profile_data": false,
+        "projection_ratio": null,
+        "projection_category": null
+      },
+      "display_value": {
+        "width": "average",
+        "projection": "not assessed (no profile photo provided)"
+      }
+    },
+    {
+      "variable_id": "6.1b_expression_coaching",
+      "raw_value": {
+        "furrow_ratio": 0.16560901474908107,
+        "upturn_fraction": 0.4202996267877196,
+        "asymmetry_ratio": 0.009105616825207875,
+        "notes": [
+          "Your brow reads a little furrowed in this shot. A more relaxed brow often reads as more approachable in headshots.",
+          "A slight mouth-corner lift in your next shot can read as a touch warmer/more open."
+        ]
+      },
+      "display_value": {
+        "finding": "Your brow reads a little furrowed in this shot. A more relaxed brow often reads as more approachable in headshots. A slight mouth-corner lift in your next shot can read as a touch warmer/more open."
+      }
+    },
+    {
+      "variable_id": "2.9_eye_color",
+      "raw_value": {
+        "has_eye_data": true,
+        "mean_l": 10.60049019607843,
+        "mean_a": -2.0859375,
+        "mean_b": 1.203125,
+        "color": "brown"
+      },
+      "display_value": {
+        "color": "brown"
+      }
+    },
+    {
+      "variable_id": "1.1_face_shape",
+      "raw_value": {
+        "forehead_width": 0.41996200995238553,
+        "cheek_width": 0.4474464027898311,
+        "jaw_width": 0.3494778479346212,
+        "face_length": 0.5148943124271468,
+        "jaw_angle_degrees": 120.52393944804363,
+        "category": "oval"
+      },
+      "display_value": {
+        "category": "oval"
+      }
+    },
+    {
+      "variable_id": "1.2_forehead_ratio",
+      "raw_value": {
+        "ratio": 0.16937236276246062,
+        "band": "average"
+      },
+      "display_value": {
+        "band": "average"
+      }
+    },
+    {
+      "variable_id": "2.8_hair_color",
+      "raw_value": {
+        "has_hair_data": true,
+        "mean_l": 51.973774509803924,
+        "mean_a": 17.688125000000014,
+        "mean_b": 21.88062500000001,
+        "color": "brown"
+      },
+      "display_value": {
+        "color": "brown"
+      }
+    },
+    {
+      "variable_id": "3.1_hair_density",
+      "raw_value": {
+        "has_hair_data": true,
+        "texture_variance": 36.324923437500004,
+        "density": "fine/thin-reading",
+        "curl_assessed": false
+      },
+      "display_value": {
+        "density": "fine/thin-reading"
+      }
+    },
+    {
+      "variable_id": "2.3_hyperpigmentation",
+      "raw_value": {
+        "has_skin_data": true,
+        "max_deviation": 36.06997549019607,
+        "region": "chin",
+        "severity": "notable"
+      },
+      "display_value": {
+        "severity": "notable",
+        "finding": "notable darker patches visible, most notably near the chin",
+        "note": "If any dark spots look new, are changing, or concern you, a dermatologist can give a proper read on them. This is a general visual observation, not a diagnosis."
+      }
+    },
+    {
+      "variable_id": "1.3_jaw_shape",
+      "raw_value": {
+        "jaw_angle_degrees": 120.52393944804363,
+        "jaw_to_cheek_ratio": 0.7810496313203652,
+        "category": "tapered"
+      },
+      "display_value": {
+        "category": "tapered"
+      }
+    },
+    {
+      "variable_id": "1.8_nose_profile",
+      "raw_value": {
+        "has_profile_data": false,
+        "angle_degrees": null,
+        "category": null
+      },
+      "display_value": {
+        "category": "not assessed (no profile photo provided)"
+      }
+    },
+    {
+      "variable_id": "2.4_redness",
+      "raw_value": {
+        "has_skin_data": true,
+        "elevation": 7.652187500000011,
+        "severity": "moderate"
+      },
+      "display_value": {
+        "severity": "moderate",
+        "finding": "moderate visible redness in the cheek area",
+        "note": "If this looks persistent or severe to you, a dermatologist can give a proper read on it. This is a general visual observation, not a diagnosis."
+      }
+    },
+    {
+      "variable_id": "2.5_skin_texture",
+      "raw_value": {
+        "has_skin_data": true,
+        "mean_texture_variance": 5.214477473958333,
+        "category": "smooth"
+      },
+      "display_value": {
+        "texture": "smooth"
+      }
+    },
+    {
+      "variable_id": "2.1_skin_tone",
+      "raw_value": {
+        "has_skin_data": true,
+        "mean_l": 80.06903594771241,
+        "mean_a": 14.171458333333334,
+        "mean_b": 13.92291666666666,
+        "warmth_score": 28.094374999999992,
+        "tone": "light",
+        "undertone": "warm"
+      },
+      "display_value": {
+        "tone": "light",
+        "undertone": "warm"
+      }
+    },
+    {
+      "variable_id": "2.6_under_eye",
+      "raw_value": {
+        "has_skin_data": true,
+        "darkness_deviation": 11.297058823529397,
+        "category": "noticeable dark circles",
+        "puffiness_assessed": false
+      },
+      "display_value": {
+        "category": "noticeable dark circles",
+        "finding": "noticeable dark circles",
+        "note": "General sleep and hydration habits can also affect how this area looks day to day."
+      }
+    }
+  ],
+  "recommendations": [
+    {
+      "recommendation_id": "4.1_beard_shape",
+      "output": {
+        "beard_shape": "fuller through the chin, tapered at the sides",
+        "rationale": "A tapered jaw commonly works well with added width/fullness at the chin to balance the narrower jawline.",
+        "notes": [
+          "With finer/thinner growth, a shorter, well-groomed length commonly reads fuller than longer growth."
+        ]
+      },
+      "input_measurement_ids": [
+        "1.1_face_shape",
+        "1.3_jaw_shape",
+        "1.5_symmetry",
+        "1.7_chin",
+        "3.1_hair_density"
+      ]
+    },
+    {
+      "recommendation_id": "6.1_color_palette",
+      "output": {
+        "palette": "Spring",
+        "example_colors": [
+          "coral",
+          "peach",
+          "warm ivory",
+          "golden yellow",
+          "turquoise"
+        ],
+        "rationale": "Your warm undertone and light tone, alongside brown hair and brown eyes, commonly reads well in a 'Spring' palette.",
+        "suggestions": [
+          "Clothing in shades like coral, peach, warm ivory tends to complement this palette.",
+          "For makeup, lean toward the same warm/cool family as the palette above for blush and lip color."
+        ]
+      },
+      "input_measurement_ids": [
+        "2.1_skin_tone",
+        "2.8_hair_color",
+        "2.9_eye_color"
+      ]
+    },
+    {
+      "recommendation_id": "6.1a_feature_distinctiveness",
+      "output": {
+        "status": "awaiting your preference",
+        "rationale": "This is only used to inform a styling choice you make, not a verdict on your face. Let us know if you'd rather draw more attention, less attention, or keep things as-is.",
+        "suggestions": []
+      },
+      "input_measurement_ids": [
+        "1.1_face_shape",
+        "1.3_jaw_shape",
+        "1.5_symmetry"
+      ]
+    },
+    {
+      "recommendation_id": "6.2_gendered_styling",
+      "output": {
+        "current_presentation": "currently reads as balanced",
+        "suggestions": []
+      },
+      "input_measurement_ids": [
+        "1.1_face_shape",
+        "1.3_jaw_shape",
+        "1.4_cheekbone"
+      ]
+    },
+    {
+      "recommendation_id": "5.1_glasses_frames",
+      "output": {
+        "recommended_frame_shapes": [
+          "most frame shapes",
+          "square",
+          "round"
+        ],
+        "rationale": "Your face reads as oval. Frames with a contrasting silhouette commonly read as balanced against that shape.",
+        "notes": [
+          "Frames no wider than your cheekbones tend to avoid competing with your cheekbone line."
+        ]
+      },
+      "input_measurement_ids": [
+        "1.1_face_shape",
+        "1.2_forehead_ratio",
+        "1.4_cheekbone"
+      ]
+    },
+    {
+      "recommendation_id": "2.7_skincare_routine",
+      "output": {
+        "routine": "A gentle cleanser, daily moisturizer, and daily SPF are a solid baseline regardless of the above.",
+        "suggestions": [
+          "Brightening ingredients (e.g. vitamin C, niacinamide) and consistent sun protection can help even tone over time.",
+          "Soothing ingredients (e.g. centella, niacinamide) and a green-tinted color corrector under makeup can help balance this out.",
+          "An eye cream with caffeine or vitamin K, plus a brightening concealer, are common go-tos for this area."
+        ],
+        "notes": [
+          "If any dark spots look new, are changing, or concern you, a dermatologist can give a proper read on them. This is a general visual observation, not a diagnosis.",
+          "If this looks persistent or severe to you, a dermatologist can give a proper read on it. This is a general visual observation, not a diagnosis.",
+          "General sleep and hydration habits can also affect how this area looks day to day."
+        ]
+      },
+      "input_measurement_ids": [
+        "2.2_acne",
+        "2.3_hyperpigmentation",
+        "2.4_redness",
+        "2.5_skin_texture",
+        "2.6_under_eye"
+      ]
+    }
+  ],
+  "generated_at": "2026-10-16T00:00:00Z"
+}

@@ -1,0 +1,7 @@
+<svg width="256" height="256" viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg" fill="#2E4034">
+  <!-- Auraxx mark: a benchmark disc, a ring with a single transverse tick
+       scribed across its rim. Not a face, eye, or logo icon in the generic
+       sense. See brand/identity.md section 02. -->
+  <path fill-rule="evenodd" d="M128,56 a72,72 0 1,0 0.01,0 Z M128,72 a56,56 0 1,1 -0.01,0 Z" />
+  <polygon points="193.25,65.62 147.95,57.64 145.35,72.42 190.65,80.4" />
+</svg>

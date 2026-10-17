@@ -1,0 +1,32 @@
+---
+title: "Is AI face analysis actually accurate? What the research on facial landmarks says"
+description: "AI face analysis tools claim to measure your face precisely. Here's what the underlying computer vision research actually shows about accuracy, and its real limits."
+date: "2026-10-16"
+keywords: ["is AI face analysis accurate", "AI face shape analyzer", "AI stylist vs human stylist"]
+---
+
+"AI-powered" gets attached to a lot of apps that never explain what the AI is actually doing. For face analysis specifically, there's a real, published research literature behind the part that matters most: can software reliably find where your facial features actually are in a photo?
+
+## What's being measured
+
+Facial landmark detection is the specific computer vision task of locating defined points on a face, the corners of the jaw, the bridge of the nose, the edges of the eyebrows, from an image. It's not a new idea, and it's not unique to any one company's marketing claim. Google Research published one of the widely used real-time approaches, a model that outputs a dense mesh of 468 points from a single camera frame and runs fast enough for real-time video (Kartynnik et al., 2019). Its own published evaluation describes its prediction quality as comparable to the natural variance you get when different human annotators manually label the same photo, which is a meaningfully different, more specific claim than "accurate."
+
+That detail matters. It means the honest ceiling for this kind of measurement isn't zero error, it's human-level disagreement. Two trained annotators marking the same jaw corner on the same photo won't click the exact same pixel either. A model that matches that range of variation is performing well, not performing badly, it's just not performing with laboratory-instrument precision.
+
+## What that means for a specific report
+
+Auraxx's own pipeline uses this category of model (MediaPipe's face landmark detection) to extract the coordinates every measurement is built from, chin width, cheekbone width, jaw shape, and so on. Because the underlying detection has that human-level-variance ceiling, every band and threshold in the system is calibrated against real photos rather than assumed from a textbook number, and the report is built to say "not assessed" when a photo's angle or lighting pushes a measurement outside what the model can reliably read, rather than guessing anyway.
+
+This is also why a single photo has real limits that no amount of model quality can fully undo. A landmark detector reads what's in the frame: a turned head, heavy shadow, or hair covering the jawline all reduce what can be measured confidently, independent of how good the underlying model is. A face analysis tool that never flags this, that always returns a confident answer no matter the photo, is hiding a real source of uncertainty rather than solving it.
+
+## How this compares to asking a general AI assistant
+
+A general-purpose assistant like ChatGPT or Gemini can also look at a photo and describe a face, but it isn't running a landmark detection model tuned and evaluated for this specific task. It's producing a plausible-sounding description from general visual understanding, which is a real and useful capability, just a different one, with no equivalent published accuracy benchmark behind the specific claim "your jaw is this wide relative to your cheekbones."
+
+## The honest summary
+
+Modern facial landmark detection is real, peer-reviewed, and benchmarked against human annotation agreement, not an unverifiable marketing claim (Kartynnik et al., 2019). It is not infallible, and any tool built on it should be upfront about where a given photo falls short of what the model can confidently read, rather than papering over that with a confident-sounding number anyway.
+
+## References
+
+- Kartynnik, Y., Ablavatski, A., Grishchenko, I., & Grundmann, M. (2019). [Real-time Facial Surface Geometry from Monocular Video on Mobile GPUs](https://arxiv.org/abs/1907.06724). *CVPR Workshop on Computer Vision for Augmented and Virtual Reality.*

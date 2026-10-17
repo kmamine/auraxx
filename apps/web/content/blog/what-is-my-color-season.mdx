@@ -1,0 +1,36 @@
+---
+title: "What's my color season, and does it actually mean anything?"
+description: "Seasonal color analysis sorts people into spring, summer, autumn, or winter. Here's what that's really measuring, and where a quick quiz falls short."
+date: "2026-10-15"
+keywords: ["what's my color season", "seasonal color analysis", "warm or cool undertone quiz"]
+---
+
+Seasonal color analysis sorts people into one of four groups, spring, summer, autumn, or winter, based on skin undertone, contrast, and sometimes hair and eye color. The idea is that colors which sit close to your natural coloring tend to look more harmonious than colors that fight it. That part is a reasonable, long-standing idea in color theory, not a fad.
+
+The part worth being careful about is how that season actually gets assigned.
+
+## How most quizzes do it
+
+A typical online quiz asks a handful of multiple-choice questions, pick your eye color from four photos, pick your skin's undertone from a short description, and so on, then assigns a season from the combination of answers. It's fast, and it's also working from self-reported, often ambiguous categories. "Warm or cool undertone" is a genuinely hard thing to judge about your own skin in a mirror, especially under indoor lighting.
+
+Some newer tools skip the questions and read a photo directly instead, which is a real improvement, but the result is only as good as what the tool is actually extracting from that photo. A warmth estimate built from a single, unverified heuristic is still a guess, just a photo-based one instead of a question-based one.
+
+## What a measurement-based approach looks like
+
+Auraxx's color palette recommendation is based on real skin undertone and hair color pulled from your photo in CIELAB color space, the same color model dermatology and color-science research has used to quantify skin color since at least the early 1990s (Weatherall & Coombs, 1992), not a four-question quiz. It's paired with the actual recommendation, specific colors, not just a season label, and like everything else in a report, it's a finding you can see the reasoning behind rather than a label you're asked to trust.
+
+One honest limitation, worth saying plainly: without controlling for lighting and white balance, any photo-based undertone read is still a simplified estimate, not a lab-grade colorimetric reading. Skin color itself varies meaningfully by ethnicity and even by where on the face you measure, with forehead redness reading differently from cheek redness in controlled studies (Xiao et al., 2017), so a single number was never going to be the whole picture. That's true of every photo-based tool, Auraxx included, and it's why the result is framed as "tends to work well," not a permanent label.
+
+## The part even the research is still working out
+
+It's worth being honest that "which colors harmonize with which undertone" isn't a fully solved science either. A 2022 study built a controlled color-harmony test, pairing real skin-tone samples against over a hundred sampled colors and asking observers to rate the harmony of each pairing directly, rather than relying on quiz logic (Sirisayan, 2022). It confirmed the basic seasonal pattern, warm undertones harmonized most with warm, autumn-leaning colors, and cool-light undertones with winter-leaning ones, but it also found that existing general-purpose color-harmony formulas only agreed with people's actual visual judgments about half the time. In other words: the broad seasonal groupings hold up reasonably well, but no one has a formula that nails the fine-grained version yet, measurement-based tools included.
+
+## The short version
+
+A color season isn't nonsense, it's a reasonable way to group colors that tend to flatter similar coloring, and the core pattern has held up under real controlled testing (Sirisayan, 2022). Whether you can trust a specific season assigned to you depends entirely on what the tool behind it actually measured to get there, and no one, including researchers working on this directly, claims to have that last mile fully solved.
+
+## References
+
+- Weatherall, I. L., & Coombs, B. D. (1992). [Skin color measurements in terms of CIELAB color space values](https://consensus.app/papers/details/eea6d09b508f51288ce6a6dd472449ef/). *Journal of Investigative Dermatology.*
+- Xiao, K., Zardawi, F., van Noort, R., & Yates, J. M. (2017). [Characterising the variations in ethnic skin colours: a new calibrated database for human skin](https://consensus.app/papers/details/010f3680f0cb5d979e991f51cd878df0/). *Skin Research and Technology.*
+- Sirisayan, P. (2022). [Personal color analysis based on color harmony for skin tone](https://consensus.app/papers/details/9caa83b2b3195dcca9140744508bd683/).

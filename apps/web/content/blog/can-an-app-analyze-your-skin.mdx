@@ -1,0 +1,31 @@
+---
+title: "Can an app really analyze your skin? What dermatology research says"
+description: "AI skin-analysis apps claim to detect acne, redness, and texture from a photo. Here's what peer-reviewed dermatology research actually found about how well that works."
+date: "2026-10-16"
+keywords: ["AI skin analysis", "skincare routine recommendation", "skin type analyzer", "is AI skin analysis accurate"]
+---
+
+Plenty of apps say they can read your skin from a selfie. The useful question isn't whether that's possible in principle, dermatology researchers have been testing exactly this for years, it's how well it actually works, and where it still falls short.
+
+## What's actually been measured
+
+One of the clearer benchmarks comes from acne severity grading, scoring how mild or severe acne is from a photo, which dermatologists already do visually using a standard scale (the Investigator's Global Assessment, or IGA). A 2019 study trained a convolutional neural network on 472 patient photographs and compared its automated scores against dermatologists' own ratings, finding 67% classification accuracy and a 0.77 correlation with clinical scores (Lim et al., 2019). A more recent 2025 study, using a newer model architecture on a larger, more standardized image set, reported 90% overall accuracy, including perfect recall for identifying the most severe cases, the ones where getting it wrong matters most (Watanabe et al., 2025).
+
+Read those two results together and a real, honest picture emerges: this technology works, and it has been getting meaningfully better, but it isn't a solved problem with uniform accuracy across every severity level. The earlier study specifically found its model performed worst on moderate, in-between cases, exactly the gray area where even human graders tend to disagree with each other most.
+
+## Why that gap matters for what a report should say
+
+A tool that quietly presents every skin finding with the same confident tone, whether it's an obvious, clear-cut case or a borderline one, is hiding exactly the uncertainty the research above shows is real. That's a meaningful part of why Auraxx's skin findings are framed as descriptive and correlational, "visible redness in the cheek area," "texture consistent with visible blemishes", rather than as a diagnostic severity score: the underlying measurement has a real, published error rate, and a specific number presented as fact would overstate what any current model, this one included, can actually guarantee.
+
+## What this kind of tool is not
+
+None of the research above is about diagnosis. Grading how visible a finding is in a photo is a different, narrower task than diagnosing a skin condition, which also depends on history, touch, and context a photo can't capture. Every serious study in this space, and every responsible app built on it, frames the output as decision support or a visual observation, not a clinical diagnosis. That's also why a standing recommendation to see a dermatologist for anything persistent or severe isn't a legal disclaimer bolted on, it's an accurate description of what this kind of tool can and can't actually do.
+
+## The honest summary
+
+Automated, image-based skin assessment is real, peer-reviewed, and has demonstrated genuinely strong accuracy on severity classification in recent work (Watanabe et al., 2025), improving on earlier models (Lim et al., 2019). It performs best on clear-cut cases and worst on the ambiguous middle ground, the same place human graders disagree most, which is exactly why a finding should come with a description you can see for yourself, not just a number you're asked to trust.
+
+## References
+
+- Watanabe, K., Iinuma, K., Nakashima, C., Yamamoto, H., Oiso, N., & Otsuka, A. (2025). [Deep Learning-Based Acne Severity Classification Using Standardized Facial Images of Japanese Patients](https://doi.org/10.7759/cureus.91944). *Cureus, 17*(9), e91944.
+- Lim, Z. V., Akram, F., Ngo, C. P., Winarto, A. A., Lee, W. Q., Liang, K., Oon, H. H., Thng, S. T. G., & Lee, H. K. (2019). [Automated grading of acne vulgaris by deep learning with convolutional neural networks](https://doi.org/10.1111/srt.12794). *Skin Research and Technology, 26*(2), 187-192.

@@ -1,23 +1,103 @@
-:root {
-  color-scheme: light dark;
-  --bg: #0b0d10;
-  --surface: #15181d;
-  --border: #2a2f37;
-  --text: #e8eaed;
-  --text-muted: #9aa2ad;
-  --accent: #6ea8fe;
-  --danger: #f2777a;
+/* Self-hosted brand typefaces -- see brand/identity.md section 04.
+   Variable-font files (Fraunces, IBM Plex Sans) fetched directly from
+   Google's own CDN (fonts.gstatic.com) at build time via curl with a
+   real browser User-Agent and saved under public/fonts/; not loaded via
+   next/font/google (that loader's bundled CSS parser crashes on this
+   Next.js version for these families) and not linked via <link> to
+   fonts.googleapis.com at runtime. font-weight ranges below are real
+   variable-font axes, not a static-weight approximation. */
+@font-face {
+  font-family: "Fraunces";
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url("/fonts/fraunces-variable.woff2") format("woff2");
 }
 
-@media (prefers-color-scheme: light) {
+@font-face {
+  font-family: "IBM Plex Sans";
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url("/fonts/ibm-plex-sans-variable.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/ibm-plex-mono-400.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("/fonts/ibm-plex-mono-500.woff2") format("woff2");
+}
+
+/* Auraxx brand tokens -- see brand/identity.md. Paper/Ink/Graphite remain
+   the neutral canvas. Moss (trust/confidence) and Gilt (a sparing luxury
+   note) are the brand's own expressive accents, used in marketing chrome,
+   CTAs, and the mark -- distinct from the four swatch-* tokens below,
+   which stay reserved exclusively for real in-report output (a user's
+   actual color-palette result) and are never used as decoration. Dark
+   mode swaps roles, not the brand. */
+:root {
+  color-scheme: light dark;
+
+  --bg: #f5f3ef; /* Paper */
+  --surface: #fbfaf8;
+  --border: #dedad3;
+  --text: #1c1b19; /* Ink */
+  --text-muted: #6b6560; /* Graphite */
+
+  --accent: #2e4034; /* Moss -- primary brand accent: trust and confidence, deep rather than bright */
+  --accent-contrast: #f5f3ef;
+  --accent-tint: rgba(46, 64, 52, 0.08);
+  --accent-soft: #3f5847;
+
+  --gilt: #a9792f; /* a sparing luxury note -- hairline rules, small accents, never more than ~10% of a composition */
+  --gilt-tint: rgba(169, 121, 47, 0.12);
+
+  --danger: #b97a6e; /* Dusty Rose -- the one output swatch also earned for a second real use: form validation */
+
+  --swatch-blue: #5c7a8a;
+  --swatch-sage: #7a8c6e;
+  --swatch-ochre: #c4934a;
+  --swatch-rose: #b97a6e;
+
+  --font-display: "Fraunces", ui-serif, serif;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", "SFMono-Regular", ui-monospace, monospace;
+
+  --radius: 10px;
+}
+
+@media (prefers-color-scheme: dark) {
   :root {
-    --bg: #f7f7f8;
-    --surface: #ffffff;
-    --border: #e2e4e8;
-    --text: #1b1f24;
-    --text-muted: #5b6470;
-    --accent: #2563eb;
-    --danger: #c53030;
+    --bg: #1c1b19;
+    --surface: #242220;
+    --border: #3a3732;
+    --text: #f5f3ef;
+    --text-muted: #a39c92;
+
+    --accent: #8fb09b;
+    --accent-contrast: #1c1b19;
+    --accent-tint: rgba(143, 176, 155, 0.12);
+    --accent-soft: #7a9b85;
+
+    --gilt: #d9ae5e;
+    --gilt-tint: rgba(217, 174, 94, 0.14);
+
+    --danger: #d19c8f;
+
+    --swatch-blue: #7b97a5;
+    --swatch-sage: #93a37c;
+    --swatch-ochre: #d4aa6e;
+    --swatch-rose: #cb9389;
   }
 }
 
@@ -27,7 +107,9 @@
 
 body {
   margin: 0;
-  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.55;
   background: var(--bg);
   color: var(--text);
 }
@@ -38,20 +120,34 @@ main {
   padding: 3rem 1.5rem;
 }
 
+main.wide {
+  max-width: 1100px;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+  margin: 0 0 0.5rem;
+}
+
 h1 {
-  font-size: 1.75rem;
-  margin-bottom: 0.5rem;
+  font-size: 2.1rem;
 }
 
 p.subtitle {
   color: var(--text-muted);
   margin-top: 0;
+  max-width: 54ch;
 }
 
 .card {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius);
   padding: 1.5rem;
   margin-top: 1.5rem;
 }
@@ -85,7 +181,13 @@ input[type="file"] {
   border: 1px solid var(--border);
   background: var(--bg);
   color: var(--text);
+  font-family: var(--font-body);
   font-size: 1rem;
+}
+
+input:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 1px;
 }
 
 button {
@@ -93,10 +195,22 @@ button {
   border-radius: 8px;
   border: none;
   background: var(--accent);
-  color: #fff;
+  color: var(--accent-contrast);
+  font-family: var(--font-body);
   font-size: 1rem;
   font-weight: 600;
   cursor: pointer;
+  transition: transform 0.15s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.15s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1), background 0.2s ease;
+}
+
+button:hover:not(:disabled) {
+  background: var(--accent-soft);
+  box-shadow: 0 10px 24px -12px var(--accent-tint);
+}
+
+button:active:not(:disabled) {
+  transform: translateY(1px);
 }
 
 button:disabled {
@@ -120,32 +234,232 @@ button.secondary {
   font-size: 0.9rem;
 }
 
+/* A thin reading-progress line across the very top of the viewport,
+   filling as the page scrolls -- pure CSS scroll-driven animation
+   (animation-timeline: scroll()), zero JavaScript, so it can never be the
+   banned raw window-scroll-listener pattern. Sits above the sticky nav's
+   own z-index so it reads as one continuous strip across the top edge.
+   Degrades to simply not animating (transform: scaleX(0), so no visible
+   line at all) in browsers without scroll-driven animation support --
+   an invisible no-op, never a stuck-full or stuck-empty bar. */
+.scroll-progress-track {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  z-index: 60;
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  background: linear-gradient(90deg, var(--gilt), var(--accent));
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: scroll()) {
+    .scroll-progress-track {
+      animation: scroll-progress-fill linear;
+      animation-timeline: scroll(root);
+    }
+  }
+}
+
+@keyframes scroll-progress-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* Nav / brand lockup */
+
+/* 1px, first thing in body -- SiteNav's IntersectionObserver watches this
+   to flip the sticky nav's "scrolled" state. It scrolls out of view after
+   the first pixel of scroll, which is exactly the signal we want: not a
+   raw window scroll listener re-running every frame, a single discrete
+   intersection change. See components/SiteNav.tsx. */
+.nav-sentinel {
+  height: 1px;
+}
+
 nav.top {
+  position: sticky;
+  top: 0;
+  z-index: 50;
   display: flex;
+  align-items: center;
+  justify-content: space-between;
   gap: 1rem;
-  padding: 1rem 1.5rem;
+  padding: 0 1.5rem;
+  height: 68px;
+  background: var(--bg);
   border-bottom: 1px solid var(--border);
+  transition: box-shadow 0.25s ease, border-color 0.25s ease;
+}
+
+nav.top.scrolled {
+  box-shadow: 0 8px 24px -16px rgba(28, 27, 25, 0.22);
+  backdrop-filter: blur(10px);
+  background: color-mix(in srgb, var(--bg) 92%, transparent);
+}
+
+.brand-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.brand-lockup svg {
+  color: var(--accent);
+}
+
+.wordmark {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  letter-spacing: -0.015em;
+}
+
+.top-links {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
 }
 
 nav.top a {
-  color: var(--text);
+  color: var(--text-muted);
   text-decoration: none;
   font-size: 0.95rem;
 }
 
 nav.top a:hover {
-  color: var(--accent);
+  color: var(--text);
+}
+
+nav.top a.nav-cta {
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* Mobile nav: hidden hamburger on desktop, a slide-down panel on narrow
+   viewports. The panel is a real sibling of nav (not nested inside it),
+   fixed below the 68px nav height, so it never fights the nav's own
+   sticky/scroll-shadow transition. */
+.nav-burger {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  padding: 0.3rem;
+  color: var(--text);
+  box-shadow: none;
+}
+
+.nav-burger:hover:not(:disabled) {
+  background: transparent;
+  box-shadow: none;
+  opacity: 0.7;
+}
+
+.nav-mobile-panel {
+  display: none;
+}
+
+@media (max-width: 720px) {
+  .top-links {
+    display: none;
+  }
+
+  .nav-burger {
+    display: inline-flex;
+  }
+
+  .nav-mobile-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    position: sticky;
+    top: 68px;
+    z-index: 49;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+    overflow: hidden;
+    max-height: 0;
+    transition: max-height 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .nav-mobile-panel.open {
+    max-height: 280px;
+  }
+
+  .nav-mobile-panel a {
+    padding: 0.9rem 1.5rem;
+    color: var(--text);
+    text-decoration: none;
+    border-top: 1px solid var(--border);
+    font-size: 0.95rem;
+  }
+
+  .nav-mobile-panel a.nav-cta {
+    font-weight: 600;
+  }
+}
+
+/* Measurement data -- always monospace, always paired with a plain-
+   language label next to it, never shown alone (identity.md section 04) */
+
+.measurement {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+/* Swatch chip -- the only place the four accent colors appear. Earned:
+   tied to a real palette/finding, never decoration. */
+
+.swatch-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.swatch-chip .dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.swatch-chip .dot.blue {
+  background: var(--swatch-blue);
+}
+.swatch-chip .dot.sage {
+  background: var(--swatch-sage);
+}
+.swatch-chip .dot.ochre {
+  background: var(--swatch-ochre);
+}
+.swatch-chip .dot.rose {
+  background: var(--swatch-rose);
 }
 
 .recommendation {
   border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 1rem 1.25rem;
+  border-radius: var(--radius);
+  padding: 1.1rem 1.3rem;
   margin-bottom: 1rem;
 }
 
 .recommendation h3 {
   margin: 0 0 0.4rem;
+  font-size: 1.1rem;
 }
 
 .recommendation ul {
@@ -156,22 +470,1521 @@ nav.top a:hover {
 }
 
 details.why {
-  margin-top: 0.6rem;
+  margin-top: 0.7rem;
   font-size: 0.85rem;
+  border-top: 1px solid var(--border);
+  padding-top: 0.6rem;
 }
 
 details.why summary {
   cursor: pointer;
-  color: var(--accent);
+  color: var(--text);
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
 }
 
-details.why .measurement-row {
-  padding: 0.3rem 0;
+details.why summary .mark-icon {
+  color: var(--text-muted);
+}
+
+.measurement-row {
+  padding: 0.4rem 0;
   border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.palette-swatches {
+  display: flex;
+  gap: 0.6rem;
+  margin: 0.7rem 0;
+}
+
+.palette-swatches .sw {
+  width: 30px;
+  height: 30px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
 }
 
 .step-indicator {
   color: var(--text-muted);
   font-size: 0.9rem;
   margin-bottom: 1rem;
+  font-family: var(--font-mono);
+}
+
+/* Landing page */
+
+/* Full-viewport, commercial-style hero -- see components/HeroAnalysis.tsx.
+   nav.top is 68px (see its own rule below); subtracting it here means
+   nav + hero together fill exactly one viewport on load, the same "fills
+   the screen" effect a product-launch page uses, without the hero
+   spilling a nav's-height past the fold. The photo itself now covers
+   this whole section edge to edge (object-fit: cover via HeroAnalysis's
+   <Image fill>), not a padded, rounded-corner panel floating in it --
+   useCoverCrop in that component is what keeps the real landmark overlay
+   aligned to the face once the photo is genuinely being cropped by the
+   viewport's own shape instead of staying a fixed square. */
+.hero {
+  position: relative;
+  min-height: calc(100dvh - 68px);
+  margin: 0;
+  padding: 0;
+  max-width: none;
+  overflow: hidden;
+}
+
+.hero > .hero-analysis {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: calc(100dvh - 68px);
+  animation: hero-rise 0.85s cubic-bezier(0.16, 1, 0.3, 1) both;
+  /* The overlaid headline is sized in cqw (below), off this element's
+     own real width -- which is now essentially the viewport's, but
+     routing it through a container query still keeps the mechanism
+     correct rather than assuming vw and viewport width always match. */
+  container-type: inline-size;
+}
+
+@keyframes hero-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.hero h1 {
+  font-size: clamp(1.5rem, 5.2cqw, 2.6rem);
+  margin-bottom: 0.8rem;
+  color: #fff;
+  text-shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
+}
+
+.hero .lede {
+  font-size: clamp(0.85rem, 2.3cqw, 1rem);
+  color: rgba(255, 255, 255, 0.88);
+  max-width: 34ch;
+  margin-bottom: 1.4rem;
+  text-shadow: 0 2px 16px rgba(0, 0, 0, 0.4);
+}
+
+.hero .ctas {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.ha-copy .secondary {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.55);
+  color: #fff;
+}
+
+.ha-copy .secondary:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+/* Hero photo with measurement overlay -- see brand/identity.md section 05:
+   the pipeline's own annotated output as the visual, not stock photography.
+   Illustrative-example photos (not a real client's upload). */
+
+.photo-frame {
+  position: relative;
+  border-radius: var(--radius);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  box-shadow: 0 24px 60px -24px rgba(28, 27, 25, 0.25);
+}
+
+.photo-frame img {
+  display: block;
+  width: 100%;
+  filter: grayscale(0.2) contrast(0.96) brightness(1.02) saturate(0.82);
+}
+
+.photo-frame .scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(28, 27, 25, 0) 65%, rgba(28, 27, 25, 0.5) 100%);
+}
+
+/* The homepage hero's photo-frame covers the whole section edge to edge
+   (see .hero > .hero-analysis above), so it drops the rounded-corner
+   card treatment every other photo-frame on the site keeps -- this is
+   the one place the photo IS the background, not a framed image on one. */
+.hero-analysis .photo-frame {
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  border: none;
+  box-shadow: none;
+}
+
+/* The homepage hero overlays real headline copy over the photo (see
+   .ha-copy below) and needs much stronger darkening to stay legible
+   than the decorative scrim everywhere else uses. */
+.hero-analysis .scrim {
+  background: linear-gradient(180deg, rgba(10, 10, 9, 0) 32%, rgba(10, 10, 9, 0.62) 70%, rgba(10, 10, 9, 0.88) 100%);
+}
+
+/* Used by the /example-report page's own hero overlay (a different,
+   hand-placed point set for that page's specific photo) -- NOT by the
+   homepage hero below, which has its own real, animated ha-* overlay. */
+.photo-frame .overlay-dot {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--text);
+  border: 1.5px solid var(--bg);
+  transform: translate(-50%, -50%);
+}
+
+.photo-frame .overlay-dot.accent {
+  background: var(--accent);
+}
+
+.photo-frame .overlay-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.photo-frame .overlay-lines line {
+  stroke: rgba(245, 243, 239, 0.75);
+  stroke-width: 1;
+  stroke-dasharray: 2, 3;
+}
+
+/* Hero analysis animation -- see components/HeroAnalysis.tsx. Real
+   MediaPipe landmarks and real measurement/recommendation output for
+   this specific photo (lib/heroPoints.ts), played as a GSAP timeline on
+   load: scan sweep, traced face-oval contour, structural points, then
+   the real callouts and recommendation settle in and stay. */
+
+/* The real background-removed cutout (lib/heroPoints.ts's HERO_PHOTO_SRC)
+   sits over this -- a designed backdrop instead of the original photo's
+   bookshelf, closer to a studio scan than a snapshot at home. */
+.ha-bg {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 70% 65% at 50% 38%, #334a3c 0%, #1f2a22 48%, #141310 85%);
+}
+
+.ha-scanline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--accent-contrast) 50%, transparent);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.ha-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* Every element GSAP animates in below also gets a CSS default matching
+   its *hidden* state (plain opacity: 0 -- not a stroke-dasharray/
+   dashoffset guess, which turned out NOT to reliably hide an SVG path
+   before GSAP's own JS has run; confirmed directly by screenshotting the
+   page at 130ms, well before the timeline's own 0.8s delay elapses, and
+   finding the full oval already visible despite a CSS default dasharray
+   "longer than the path"), not just a JS gsap.set() call. GSAP's effect
+   runs after first paint, same as any client-side animation setup, and
+   before React hydrates there is a genuine window where the browser has
+   nothing but these base rules to go on -- without a matching hidden
+   default, that window flashes every point, edge, dot and card at full,
+   final-state visibility before JS hides them and the real reveal
+   starts, which reads as a jarring flicker, not a designed entrance.
+   This is what produced the "point cloud flashes, disappears, flashes
+   again" report. */
+.ha-oval {
+  stroke: var(--gilt);
+  stroke-width: 2.2;
+  opacity: 0;
+  filter: drop-shadow(0 0 7px rgba(217, 174, 94, 0.85)) drop-shadow(0 0 2px rgba(255, 255, 255, 0.6));
+}
+
+.ha-leader {
+  stroke: rgba(255, 255, 255, 0.9);
+  stroke-width: 1.4;
+  opacity: 0;
+  filter: drop-shadow(0 0 3px rgba(0, 0, 0, 0.5));
+}
+
+.ha-dot {
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--gilt);
+  border: 2px solid #fff;
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.3), 0 0 10px 2px rgba(217, 174, 94, 0.75);
+  z-index: 2;
+}
+
+/* The dense "every point the model found" cloud and the wireframe it
+   forms, see components/HeroAnalysis.tsx -- small and numerous, a
+   deliberately lower visual tier than the handful of .ha-dot structural
+   points that survive the reduce to keep the final 3 features reading
+   as the important ones, not just more of the same. */
+.ha-mesh-dot {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 4px 1px rgba(255, 255, 255, 0.8);
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.ha-mesh-edge {
+  stroke: rgba(255, 255, 255, 0.55);
+  stroke-width: 0.7;
+  opacity: 0;
+}
+
+/* Callouts and the report card float directly on the photo now (a big,
+   full-viewport panel, not a column beside the copy), so they read as a
+   HUD-style readout on the image itself rather than paper-surface UI
+   chrome -- translucent + blurred instead of the site's normal opaque
+   --surface cards. */
+.ha-callout {
+  position: absolute;
+  opacity: 0;
+  transform: translateY(-50%);
+  background: rgba(20, 19, 17, 0.62);
+  backdrop-filter: blur(7px);
+  -webkit-backdrop-filter: blur(7px);
+  border: 1px solid rgba(217, 174, 94, 0.45);
+  border-radius: 8px;
+  padding: 0.55rem 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  white-space: nowrap;
+  box-shadow: 0 10px 26px -14px rgba(0, 0, 0, 0.6), 0 0 18px -6px rgba(217, 174, 94, 0.35);
+  z-index: 2;
+}
+
+.ha-callout-label {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: rgba(255, 255, 255, 0.75);
+}
+
+/* Two rounds of hand-calculated heights (first a fixed-height absolute
+   stack, then a taller fixed height with a hand-tuned top offset) both
+   still overflowed the chip in practice -- an absolutely-positioned
+   child doesn't contribute to its parent's size at all, so any gap
+   between the guessed height and the real rendered text shows up as
+   content spilling past the chip's own border/background, reading
+   exactly like a separate layer glued on top rather than part of the
+   box. Fixed for real this time by dropping position: absolute
+   entirely: both lines sit in normal flow in a flex column, so the
+   chip's own height is simply whatever the browser computes for its
+   real content, the same guarantee every other box on this site
+   already has. The raw number "shrinking" is now a real font-size
+   tween (which reflows, unlike transform: scale) instead of a
+   scale-in-place trick, so the chip never has to reserve a size that
+   might be wrong. */
+.ha-callout-numbers {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.ha-callout-raw {
+  font-family: var(--font-mono);
+  font-size: 1.5rem;
+  line-height: 1.15;
+  font-weight: 500;
+  color: var(--gilt);
+  text-shadow: 0 0 12px rgba(217, 174, 94, 0.7);
+}
+
+.ha-callout-value {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  line-height: 1.2;
+  font-weight: 600;
+  color: #fff;
+}
+
+.ha-copy {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  z-index: 2;
+  max-width: min(74%, 520px);
+  padding: clamp(1.5rem, 4vw, 3rem);
+}
+
+.ha-report {
+  position: absolute;
+  right: clamp(1rem, 3vw, 2rem);
+  bottom: clamp(1rem, 3vw, 2rem);
+  z-index: 2;
+  max-width: 230px;
+  opacity: 0;
+  background: rgba(251, 250, 248, 0.92);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  border-radius: var(--radius);
+  padding: 0.75rem 0.95rem;
+  box-shadow: 0 16px 36px -18px rgba(0, 0, 0, 0.5);
+  transform: translateY(14px);
+}
+
+/* Fixed (not theme-variable) colors: this card is a light "glass" chip
+   floating on the photo, same reasoning as .ha-callout's fixed white
+   text on its own fixed dark background -- it reads against the photo
+   underneath it, not against the page, so it must not flip with
+   dark mode (var(--text) would go near-white on this still-light card,
+   failing contrast). */
+.ha-report-label {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #6b6560;
+  margin-bottom: 0.3rem;
+}
+
+.ha-report-title {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 500;
+  color: #1c1b19;
+}
+
+.ha-report-swatches {
+  display: flex;
+  gap: 0.35rem;
+  margin-top: 0.5rem;
+}
+
+.ha-report-sw {
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  border: 1px solid var(--border);
+}
+
+@media (max-width: 768px) {
+  .ha-copy {
+    max-width: 92%;
+    padding: 1.25rem;
+    /* The copy block is bottom-anchored over a full-bleed photo that
+       now runs edge to edge, so on a real phone this is exactly where
+       the gesture/home-indicator bar sits -- plain 1.25rem measured
+       comfortably clear in a headless check with no inset, but that's
+       not what a notched device actually gives a page. */
+    padding-bottom: max(1.25rem, env(safe-area-inset-bottom, 0px) + 0.75rem);
+  }
+
+  .hero h1 {
+    margin-bottom: 0.5rem;
+  }
+
+  .hero .lede {
+    margin-bottom: 1rem;
+  }
+
+  /* The report card and the measurement callouts both need real
+     horizontal room next to the headline that a phone-width panel
+     doesn't have -- rather than shrink them into illegible clutter
+     that collides with the headline, they drop on mobile and the
+     traced contour + headline carry the moment instead. */
+  .ha-report,
+  .ha-callout,
+  .ha-leader {
+    display: none;
+  }
+}
+
+.photo-frame .label-chip {
+  position: absolute;
+  bottom: 16px;
+  left: 16px;
+}
+
+/* The hero's report card peeks over the bottom of the photo (see
+   .ha-report below), which would otherwise sit on top of this chip --
+   move it to the one corner nothing else uses. */
+.hero-analysis .label-chip {
+  bottom: auto;
+  left: auto;
+  top: 16px;
+  right: 16px;
+}
+
+.photo-frame .label-chip .tag {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  /* Fixed, not var(--bg): the chip's own background is always a fixed
+     dark translucent color regardless of page theme (it sits on a
+     photo, not the page), so var(--bg) flipping to dark in dark mode
+     produced dark text on a dark chip -- confirmed unreadable. */
+  color: #f5f3ef;
+  background: rgba(28, 27, 25, 0.55);
+  padding: 5px 10px;
+  border-radius: 6px;
+  backdrop-filter: blur(4px);
+}
+
+.example-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.75rem;
+}
+
+@media (max-width: 768px) {
+  .example-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.example-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.25s ease;
+}
+
+.example-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 24px 48px -28px rgba(28, 27, 25, 0.28);
+  border-color: var(--accent-soft);
+}
+
+.example-card .photo-frame {
+  border-radius: 0;
+  border: none;
+  box-shadow: none;
+}
+
+.example-card .photo-frame img {
+  height: 240px;
+  object-fit: cover;
+  object-position: center 25%;
+}
+
+.example-card .body {
+  padding: 1.25rem 1.4rem;
+}
+
+.example-card .body h3 {
+  margin: 0 0 0.4rem;
+}
+
+.section {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 3rem 1.5rem;
+}
+
+.section h2 {
+  font-size: 1.6rem;
+  margin-bottom: 0.6rem;
+}
+
+.section .lede {
+  color: var(--text-muted);
+  max-width: 54ch;
+  margin-bottom: 2rem;
+}
+
+.principle-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2rem;
+}
+
+@media (max-width: 768px) {
+  .principle-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.principle {
+  padding-top: 0;
+}
+
+/* A soft gradient tile behind each step's icon -- a flat-icon-library
+   glyph (Phosphor, see Section 3.C of the taste skill) given a little
+   depth via an inset highlight and tinted shadow, rather than a literal
+   3D-rendered icon asset: no licensed 3D-icon source could be verified
+   for this build, and this project's own rule is no fabricated/unverified
+   shortcuts (CLAUDE.md), so this is an honest approximation, not a claim
+   of real 3D artwork. */
+.principle-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  margin-bottom: 1rem;
+  color: var(--accent);
+  background: linear-gradient(160deg, var(--surface) 0%, var(--accent-tint) 100%);
+  border: 1px solid var(--border);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 10px 20px -14px rgba(28, 27, 25, 0.35);
+}
+
+@media (prefers-color-scheme: dark) {
+  .principle-icon {
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 10px 20px -14px rgba(0, 0, 0, 0.5);
+  }
+}
+
+.principle h3 {
+  font-size: 1rem;
+  margin-bottom: 0.4rem;
+}
+
+.principle p {
+  color: var(--text-muted);
+  font-size: 0.92rem;
+  margin: 0;
+}
+
+.calibration-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2rem;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  padding: 1.5rem 0;
+}
+
+.calibration-strip .stat .value {
+  font-family: var(--font-mono);
+  font-size: 1.4rem;
+  display: block;
+  color: var(--accent);
+}
+
+.calibration-strip .stat .label {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.faq-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.faq-item {
+  border-top: 1px solid var(--border);
+  padding: 1rem 0;
+}
+
+.faq-item:last-child {
+  border-bottom: 1px solid var(--border);
+}
+
+.faq-item summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.faq-item p {
+  color: var(--text-muted);
+  margin: 0.6rem 0 0;
+  max-width: 64ch;
+  font-size: 0.95rem;
+}
+
+/* Footer -- structured (brand statement + real nav columns + a bottom
+   bar), replacing a single muted caption line. Every link in
+   components/SiteFooter.tsx points at a route that exists in this app;
+   no Privacy/Terms links, since those pages don't exist yet. */
+footer.site {
+  border-top: 1px solid var(--border);
+  padding: 3.5rem 1.5rem 2rem;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.site-footer-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 3rem;
+  padding-bottom: 2.5rem;
+}
+
+@media (max-width: 720px) {
+  .site-footer-top {
+    grid-template-columns: 1fr;
+    gap: 2rem;
+  }
+}
+
+.site-footer-brand p {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  max-width: 44ch;
+  margin: 1rem 0 0;
+}
+
+.site-footer-links {
+  display: flex;
+  gap: 3rem;
+}
+
+@media (max-width: 480px) {
+  .site-footer-links {
+    gap: 2rem;
+  }
+}
+
+.site-footer-links h3 {
+  font-family: var(--font-body);
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  margin: 0 0 0.9rem;
+}
+
+.site-footer-links ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.site-footer-links a {
+  color: var(--text);
+  text-decoration: none;
+  font-size: 0.92rem;
+}
+
+.site-footer-links a:hover {
+  color: var(--accent);
+}
+
+.site-footer-bottom {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--border);
+  padding-top: 1.25rem;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+/* Section entrance -- pure CSS, no JavaScript, no IntersectionObserver.
+   Every .reveal section animates in automatically on page load, staggered
+   by DOM order, never gated on scrolling into view (a scroll-gated
+   version left content permanently invisible to any renderer that
+   doesn't simulate real scroll events, confirmed directly against this
+   page's own full-page screenshot tool). The animation's "from" state is
+   still a real, fully-present element the whole time, just transparent
+   for a few hundred ms, so a crawler or screenshot taken mid-animation
+   still sees it in the accessibility tree and can still read it. */
+.reveal {
+  animation: hero-rise 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(var(--reveal-order, 0) * 90ms);
+}
+
+.reveal:nth-of-type(1) {
+  --reveal-order: 1;
+}
+.reveal:nth-of-type(2) {
+  --reveal-order: 2;
+}
+.reveal:nth-of-type(3) {
+  --reveal-order: 3;
+}
+.reveal:nth-of-type(4) {
+  --reveal-order: 4;
+}
+.reveal:nth-of-type(5) {
+  --reveal-order: 5;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    animation: none;
+  }
+
+  .hero > .hero-analysis {
+    animation: none;
+  }
+}
+
+/* Closing CTA band -- a full-bleed color block (var(--accent), the same
+   Moss/dark-mode-sage pairing every button on the site already uses for
+   accent/accent-contrast), not a themed-section exception: it reuses the
+   page's one accent color at full strength rather than introducing a
+   second palette, so it stays inside the page's single light/dark theme
+   rather than becoming an inverted mid-page section. */
+.closing-cta-band {
+  position: relative;
+  width: 100%;
+  text-align: center;
+  padding: 4.5rem 1.5rem;
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+
+.closing-cta-band::before {
+  content: "";
+  display: block;
+  width: 56px;
+  height: 2px;
+  margin: 0 auto 1.75rem;
+  background: var(--gilt);
+}
+
+.closing-cta-band h2 {
+  color: var(--accent-contrast);
+}
+
+.closing-cta-band .lede {
+  max-width: 44ch;
+  font-size: 1.05rem;
+  margin: 0 auto 1.75rem;
+  color: var(--accent-contrast);
+  opacity: 0.82;
+}
+
+.closing-cta-band button {
+  background: var(--accent-contrast);
+  color: var(--accent);
+}
+
+.closing-cta-band button:hover:not(:disabled) {
+  background: var(--accent-contrast);
+  opacity: 0.9;
+  box-shadow: 0 10px 24px -12px rgba(0, 0, 0, 0.35);
+}
+
+/* Example report -- a real pipeline-generated report, not a mockup, see
+   app/example-report/page.tsx and content/example-report.json. */
+
+.example-report-banner {
+  background: var(--accent-tint);
+  border: 1px solid var(--accent-soft);
+  border-radius: var(--radius);
+  padding: 1.1rem 1.3rem;
+  margin-bottom: 2rem;
+}
+
+.example-report-banner .tag {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--accent);
+  margin-bottom: 0.4rem;
+}
+
+.example-report-banner p {
+  margin: 0;
+  color: var(--text);
+  max-width: 68ch;
+}
+
+.example-report-photo {
+  max-width: 420px;
+  margin: 0 auto;
+}
+
+.example-report-photo-caption {
+  max-width: 420px;
+  margin: 0.75rem auto 2.5rem;
+  text-align: center;
+  font-size: 0.85rem;
+}
+
+.pdf-link {
+  display: inline-block;
+  margin-top: 0.75rem;
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  color: var(--accent);
+  text-decoration: none;
+  border-bottom: 1px solid var(--accent-soft);
+}
+
+.pdf-link:hover {
+  color: var(--accent-soft);
+}
+
+/* Table of contents */
+
+.report-toc {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.1rem 1.3rem;
+  margin: 2rem 0 3rem;
+  background: var(--surface);
+}
+
+.report-toc strong {
+  display: block;
+  margin-bottom: 0.7rem;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
+.report-toc-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 0.4rem 1rem;
+}
+
+.report-toc-grid a {
+  font-size: 0.85rem;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.report-toc-grid a:hover {
+  color: var(--accent);
+}
+
+/* Full report -- grouped measurement sections, each with a real gauge
+   built from that module's real calibration thresholds. See
+   components/report/FullReport.tsx and lib/colorSwatchMap.ts. */
+
+.report-group {
+  margin-bottom: 3.5rem;
+}
+
+.report-group h2 {
+  font-size: 1.5rem;
+  border-bottom: 2px solid var(--text);
+  padding-bottom: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.group-intro {
+  color: var(--text-muted);
+  max-width: 72ch;
+  margin-bottom: 2rem;
+}
+
+.measure-section {
+  padding: 1.5rem 0;
+  border-top: 1px solid var(--border);
+  scroll-margin-top: 1.5rem;
+}
+
+.measure-section h3 {
+  font-size: 1.1rem;
+  margin-bottom: 0.5rem;
+}
+
+/* Two-column layout: a small face illustration next to each
+   measurement's explanation/visualization/result. Flexbox rather than
+   grid so a section with no face prop (symmetry, the two honest stubs)
+   just lets .measure-body fill the row instead of leaving a gap where
+   an unused grid column would otherwise sit. */
+.measure-grid {
+  display: flex;
+  gap: 1.5rem;
+  align-items: flex-start;
+}
+
+.measure-face {
+  flex: 0 0 132px;
+}
+
+.measure-body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+@media (max-width: 768px) {
+  .measure-grid {
+    flex-direction: column;
+  }
+
+  .measure-face {
+    flex-basis: auto;
+    width: 108px;
+  }
+}
+
+/* Face-mini -- a focused illustration of exactly the real points one
+   measurement was computed from, see components/report/FaceMini.tsx.
+   Reuses the same photo/coordinates as everywhere else in this report,
+   just filtered down to the 2-4 points relevant to the one variable
+   next to it. */
+.face-mini {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.face-mini img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.face-mini-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.face-mini-lines line {
+  stroke: var(--gilt);
+  stroke-width: 1.4;
+  opacity: 0.85;
+}
+
+.face-mini-dot {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 1.5px solid var(--bg);
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.face-mini-dot.accent {
+  background: var(--gilt);
+  box-shadow: 0 0 0 1px var(--gilt);
+  width: 9px;
+  height: 9px;
+}
+
+.measure-number {
+  font-family: var(--font-mono);
+  color: var(--accent);
+  font-size: 0.9rem;
+  margin-right: 0.3rem;
+}
+
+.measure-explanation {
+  color: var(--text-muted);
+  max-width: 68ch;
+  margin-bottom: 1rem;
+}
+
+.measure-result {
+  margin-top: 1rem;
+  font-size: 0.95rem;
+}
+
+/* Gauge bar -- a real, labeled band gauge, see components/report/GaugeBar.tsx */
+
+.gauge {
+  margin: 1rem 0;
+}
+
+.gauge-track {
+  position: relative;
+  height: 34px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  display: flex;
+}
+
+.gauge-band {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-right: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.gauge-band span {
+  font-size: 0.68rem;
+  color: var(--text-muted);
+  text-align: center;
+  padding: 0 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gauge-marker {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 3px;
+  background: var(--gilt);
+  transform: translateX(-1.5px);
+  box-shadow: 0 0 0 2px var(--bg);
+}
+
+.gauge-value {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin-top: 0.3rem;
+}
+
+/* Bar compare -- several real values side by side, see
+   components/report/BarCompare.tsx */
+
+.bar-compare {
+  margin: 1rem 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.bar-compare-row {
+  display: grid;
+  grid-template-columns: 120px 1fr 64px;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.bar-compare-label {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.bar-compare-track {
+  height: 16px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.bar-compare-fill {
+  height: 100%;
+  background: var(--accent);
+}
+
+.bar-compare-value {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  text-align: right;
+}
+
+/* Color swatch -- see components/report/ColorSwatch.tsx */
+
+.color-swatch-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 1rem 0;
+}
+
+.color-swatch-block {
+  width: 36px;
+  height: 36px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+}
+
+/* Full report recommendations */
+
+.full-report-rec .main-value {
+  font-size: 1.05rem;
+  font-weight: 600;
+  margin: 0.3rem 0 0.8rem;
+}
+
+.full-report-rec .rec-why {
+  background: var(--accent-tint);
+  border-radius: 8px;
+  padding: 0.9rem 1.1rem;
+  margin: 1rem 0;
+}
+
+.full-report-rec .rec-why strong {
+  display: block;
+  margin-bottom: 0.3rem;
+  font-size: 0.85rem;
+}
+
+.full-report-rec .rec-why p {
+  margin: 0;
+  color: var(--text);
+}
+
+.full-report-rec ul {
+  color: var(--text-muted);
+  font-size: 0.92rem;
+}
+
+/* Print -- the PDF is a real Chrome print of this page (see
+   scripts/generate_example_report_pdf.py), so this stylesheet is not
+   decorative, it's what actually ships in the PDF. */
+
+@media print {
+  .no-print,
+  nav.top {
+    display: none !important;
+  }
+
+  /* Browsers strip backgrounds/colors from print output by default;
+     this is the standard override. Without it, every color swatch, the
+     gilt gauge marker, and the palette chips print blank. */
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    color-adjust: exact !important;
+  }
+
+  /* Fallback for a real person hitting Ctrl+P themselves (no header/
+     footer template in that path). The script-generated PDF
+     (scripts/generate_example_report_pdf.py) sets its own, larger
+     margins via Playwright's pdf() margin param instead, to leave room
+     for the native running header/footer -- this rule doesn't apply
+     there. */
+  @page {
+    margin: 0.75in;
+  }
+
+  body {
+    background: #ffffff;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  main.wide {
+    max-width: 7in;
+    margin: 0 auto;
+    padding: 0;
+  }
+
+  /* Real book/report typography: generous, readable, single-column, with
+     breathing room between sections. Sections flow naturally, several
+     per page where they genuinely fit, same as any real printed report;
+     only break-inside: avoid so one doesn't get awkwardly split across
+     a page boundary. Page breaks are reserved for the five major
+     groups (1/2/3/6/Recommendations), not every sub-item -- forcing a
+     fresh page per sub-item was padding the page count with blank
+     space, not real content, and it looked exactly like what it was. */
+  .measure-section {
+    break-inside: avoid;
+    padding: 0.3in 0;
+  }
+
+  .measure-section:first-child {
+    padding-top: 0;
+  }
+
+  .full-report-rec {
+    break-inside: avoid;
+    padding: 0.3in 0;
+  }
+
+  .report-group {
+    break-before: page;
+  }
+
+  .report-group:first-child {
+    break-before: auto;
+  }
+
+  /* The screen-mode .recommendation/.report-group margins (1rem /
+     3.5rem) are untouched above so screen view keeps its spacing, but
+     left in place here they stack into ~4.5rem of trailing margin
+     after the very last card -- not enough room left on that page for
+     another section, but still enough to tip Chrome's pagination into
+     allocating one genuinely empty trailing page (confirmed: rendering
+     every page found page 22 of 22 was nothing but the watermark and
+     running header/footer). Zeroing just the final element's margin
+     removes that overflow without touching spacing anywhere else. */
+  .report-group:last-child,
+  .full-report-rec:last-child {
+    margin-bottom: 0;
+  }
+
+  .report-group h2 {
+    font-size: 1.7rem;
+    break-after: avoid;
+    margin-top: 0;
+  }
+
+  .measure-section h3,
+  .full-report-rec h3 {
+    font-size: 1.35rem;
+  }
+
+  .measure-explanation,
+  .group-intro {
+    font-size: 1rem;
+    line-height: 1.7;
+  }
+
+  .measure-grid {
+    gap: 0.35in;
+  }
+
+  .measure-face {
+    flex: 0 0 1.4in;
+  }
+
+  .face-mini-dot {
+    box-shadow: none;
+  }
+
+  .gauge {
+    margin: 1.3rem 0;
+  }
+
+  .gauge-track {
+    height: 40px;
+  }
+
+  .gauge-band span {
+    font-size: 0.8rem;
+  }
+
+  .bar-compare-row {
+    margin-bottom: 0.3rem;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  details.why {
+    display: block;
+  }
+
+  details.why summary {
+    list-style: none;
+  }
+
+  .photo-frame.example-report-photo {
+    max-width: 2.6in;
+  }
+}
+
+/* A real cover/title treatment and a per-page watermark, print-only --
+   see app/example-report/page.tsx. Page numbers and the running
+   header/footer are NOT done here: Chrome has no real CSS support for
+   @page margin-box page counters, so they're generated natively via
+   Playwright's header/footer templates instead (the actual Chrome
+   DevTools Protocol feature built for this) -- see
+   scripts/generate_example_report_pdf.py. */
+.pdf-title-page,
+.pdf-watermark {
+  display: none;
+}
+
+@media print {
+  .pdf-title-page {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    /* Must stay under the usable page height (page height minus
+       Playwright's own top/bottom margin, set to make room for the
+       running header/footer), or the flex box overflows onto a second
+       page before break-after even fires, leaving a blank page behind
+       it -- confirmed once already by rendering every page and finding
+       exactly that. Kept deliberately conservative. */
+    min-height: 7.3in;
+    break-after: page;
+  }
+
+  .pdf-title-frame {
+    width: 100%;
+    max-width: 5.6in;
+    text-align: center;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.9in 0.6in;
+  }
+
+  .pdf-title-mark {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    margin-bottom: 2.5rem;
+  }
+
+  .pdf-title-mark span {
+    font-family: var(--font-display);
+    font-size: 1.3rem;
+  }
+
+  .pdf-title-doctype {
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--text-muted);
+    margin-bottom: 0.8rem;
+  }
+
+  .pdf-title-page h1 {
+    font-size: 2rem;
+    margin-bottom: 1rem;
+  }
+
+  .pdf-title-page p {
+    max-width: 44ch;
+    margin: 0 auto;
+    color: var(--text-muted);
+    font-size: 1rem;
+  }
+
+  .pdf-title-rule {
+    width: 56px;
+    height: 2px;
+    background: var(--gilt);
+    margin: 2rem auto;
+  }
+
+  .pdf-title-meta {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.2rem 1rem;
+    text-align: left;
+    margin: 0;
+  }
+
+  .pdf-title-meta dt {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+    margin-bottom: 0.2rem;
+  }
+
+  .pdf-title-meta dd {
+    margin: 0;
+    font-size: 0.9rem;
+  }
+
+  /* Repeats on every printed page: a fixed-position element is Chrome's
+     real, standard mechanism for this, the same technique used for
+     running headers/footers in print CSS generally. */
+  .pdf-watermark {
+    display: block;
+    position: fixed;
+    top: 45%;
+    left: 50%;
+    transform: translate(-50%, -50%) rotate(-32deg);
+    font-family: var(--font-mono);
+    font-size: 2.6rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    color: var(--text);
+    opacity: 0.055;
+    white-space: nowrap;
+    pointer-events: none;
+    z-index: 999;
+  }
+}
+
+/* Blog -- file-based MDX, see lib/blog.ts and content/blog/. */
+
+.blog-list {
+  display: flex;
+  flex-direction: column;
+  margin-top: 2rem;
+}
+
+.blog-list-item {
+  display: block;
+  padding: 1.5rem 0;
+  border-top: 1px solid var(--border);
+  text-decoration: none;
+  color: inherit;
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.blog-list-item:last-child {
+  border-bottom: 1px solid var(--border);
+}
+
+.blog-list-item:hover {
+  transform: translateX(4px);
+}
+
+.blog-list-item h2 {
+  font-size: 1.3rem;
+  margin: 0 0 0.4rem;
+  color: var(--text);
+}
+
+.blog-list-item:hover h2 {
+  color: var(--accent);
+}
+
+.blog-list-item p {
+  color: var(--text-muted);
+  margin: 0 0 0.5rem;
+  max-width: 64ch;
+}
+
+.blog-post {
+  max-width: 68ch;
+  margin-top: 1.5rem;
+}
+
+.blog-post h2 {
+  font-size: 1.3rem;
+  margin-top: 2rem;
+}
+
+.blog-post p {
+  color: var(--text);
+  line-height: 1.65;
+}
+
+.blog-post a {
+  color: var(--accent);
 }

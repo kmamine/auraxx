@@ -32,6 +32,15 @@ Thumbs.db
 # config, nothing here currently worth versioning
 .claude/
 
+# Scratch/working files (one-off scripts, generated intermediates) and
+# tool-generated session analytics (e.g. /retro snapshots) — neither is
+# source content meant to be versioned.
+.scratch/
+.context/
+
+# TypeScript incremental build cache
+apps/web/tsconfig.tsbuildinfo
+
 # Local dev fixtures — never real client photos, see the architecture
 # plan section 3 (/data is for synthetic/sample fixtures only).
 # NOTICE.md files (dataset provenance/license documentation) are tracked
