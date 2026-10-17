@@ -42,9 +42,18 @@ export function getAllPosts(): PostSummary[] {
     .sort((a, b) => (a.date < b.date ? 1 : -1));
 }
 
+// `slug` comes straight from the dynamic route param (app/blog/[slug]/page.tsx)
+// for any request-time slug, not just the ones generateStaticParams()
+// pre-renders, so it's untrusted input here. Building a path from it
+// directly (path.join(POSTS_DIR, `${slug}.mdx`)) would let a slug like
+// "../../../../some-file" escape POSTS_DIR -- path.join doesn't block
+// ".." segments, it just normalizes them. Checking membership against
+// the real slugs on disk (readSlugs(), the same list generateStaticParams
+// already trusts) closes that off entirely: only a filename that's
+// actually a real post ever reaches the filesystem call.
 export function getPostBySlug(slug: string): Post | null {
+  if (!readSlugs().includes(slug)) return null;
   const filePath = path.join(POSTS_DIR, `${slug}.mdx`);
-  if (!fs.existsSync(filePath)) return null;
   const raw = fs.readFileSync(filePath, "utf8");
   const { data, content } = matter(raw);
   return { slug, content, ...(data as PostFrontmatter) };
