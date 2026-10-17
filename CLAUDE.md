@@ -170,8 +170,11 @@ structure — the split matters, don't blur it when adding a variable:
   verified against live Postgres/Redis/MinIO + a real arq worker (see
   `scripts/smoke_test_api_flow.py`):
   `POST /analysis-sessions` (creates the session + PhotoUpload rows,
-  returns a presigned MinIO PUT URL per requested capture context) →
-  client uploads bytes directly to that URL (never through the API) →
+  returns a presigned MinIO POST per requested capture context — a
+  presigned POST, not a plain PUT, so MinIO enforces a server-side
+  Content-Length-Range cap before bytes are stored; see the CSO-fix note
+  below) → client uploads bytes directly to that URL (never through the
+  API) →
   `POST /analysis-sessions/{id}/photos/{id}/complete` enqueues
   `validate_photo_task` → each worker task enqueues the next
   (`validate_photo_task` → `extract_landmarks_task` →
@@ -212,12 +215,30 @@ structure — the split matters, don't blur it when adding a variable:
   `apps/api` never talks to it over the network on the request path: it
   verifies GoTrue-issued JWTs directly with a shared secret
   (`apps/api/app/deps.py`, `SUPABASE_JWT_SECRET`), reading `date_of_birth`
-  straight out of the token's `user_metadata` claim. The 18+ gate
+  out of the token's `app_metadata` claim (admin/service-role write
+  only — see the CSO-fix note below; **not** `user_metadata`, which is
+  GoTrue's standard user-self-editable field). The 18+ gate
   (principle 5) has two independent enforcement layers: a Postgres
   "before user created" hook (`infra/supabase/volumes/db/age_gate_hook.sql`)
   refuses account creation outright — the earliest possible point — and
   `require_adult_verified_user` re-checks on every photo-touching route as
-  defense in depth. `ConsentRecord` (audit trail) lives in *our* domain
+  defense in depth. **CSO-audit fix (this session):** a security review
+  found that reading `date_of_birth` from `user_metadata` let any
+  authenticated user self-edit it after signup via GoTrue's own
+  `PATCH /auth/v1/user`, defeating the age gate with zero re-validation —
+  a real contradiction of the "two independent enforcement layers"
+  claim. Fixed with a Postgres `before insert on auth.users` trigger
+  (`mirror_date_of_birth_to_app_metadata`, same file as the signup hook)
+  that mirrors `date_of_birth` into `app_metadata` at creation time;
+  `deps.py` now reads only `app_metadata`, which standard user tokens
+  cannot write. Covered by a regression test
+  (`apps/api/tests/test_deps.py::test_get_current_user_ignores_user_metadata_date_of_birth`)
+  proving a token carrying `date_of_birth` only in `user_metadata` is
+  now ignored. **Not yet re-verified against the live Supabase stack**
+  (the earlier "confirmed against real GoTrue output" claim below was
+  true for the old `user_metadata`-based shape; this changes that shape
+  and needs a fresh live signup + JWT inspection before trusting it to
+  the same standard). `ConsentRecord` (audit trail) lives in *our* domain
   Postgres, not Supabase's, referencing the Supabase user id as a plain
   UUID column (no FK — it's a different physical database). Written by
   `POST /consent` (`apps/api/app/routers/consent.py`) — the frontend calls
@@ -228,7 +249,8 @@ structure — the split matters, don't blur it when adding a variable:
   directly through Kong (`apps/web/lib/auth.ts`) — never through
   `apps/api`, matching the backend's own auth split — while `/upload`
   drives the real ingestion flow (`apps/web/lib/api.ts`): create session →
-  PUT the photo straight to the presigned MinIO URL → mark complete → poll
+  POST the photo straight to the presigned MinIO URL (presigned POST,
+  size-capped — see the CSO-fix note above) → mark complete → poll
   `GET .../report`. `ReportView` (`apps/web/app/upload/ReportView.tsx`)
   renders each recommendation with an expandable "Why?" that resolves
   `input_measurement_ids` back to their `display_value`s — principle 4
@@ -290,7 +312,7 @@ structure — the split matters, don't blur it when adding a variable:
     directly. Fixed with a second setting,
     `S3_PUBLIC_ENDPOINT_URL` (`apps/api/app/config.py`, defaults to
     `s3_endpoint_url` if unset so every non-browser caller is
-    unaffected) — `storage.generate_presigned_upload_url` now signs
+    unaffected) — `storage.generate_presigned_upload_post` now signs
     with it specifically, while `download_to_path`/`delete_object` keep
     using the internal one. Set to `http://localhost:9000` in
     `infra/.env`(.example) since MinIO's ports are published to the host.
