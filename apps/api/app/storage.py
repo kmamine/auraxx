@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import uuid
 from pathlib import Path
+from typing import Any
 
 import boto3
 from botocore.client import Config
@@ -16,6 +17,7 @@ from botocore.client import Config
 from .config import get_settings
 
 UPLOAD_URL_EXPIRY_SECONDS = 300
+MAX_UPLOAD_BYTES = 20 * 1024 * 1024  # 20MB -- generous for a real phone photo
 
 
 def _client(endpoint_url: str | None = None):
@@ -34,16 +36,28 @@ def build_object_key(analysis_session_id: uuid.UUID, capture_context: str) -> st
     return f"{analysis_session_id}/{capture_context}/{uuid.uuid4()}.jpg"
 
 
-def generate_presigned_upload_url(object_key: str) -> str:
-    """Signed with s3_public_endpoint_url (see config.py) — this URL is
+def generate_presigned_upload_post(object_key: str) -> dict[str, Any]:
+    """Signed with s3_public_endpoint_url (see config.py) — this is
     followed by the browser directly, never by the API/worker themselves,
     so it must use a hostname the browser can resolve, not the
-    docker-internal one the containers use for their own S3 access."""
+    docker-internal one the containers use for their own S3 access.
+
+    Presigned POST, not a plain presigned PUT: a PUT URL has no way to
+    bound upload size — S3/MinIO accepts however many bytes the client
+    sends. POST's Content-Length-Range condition is enforced by S3/MinIO
+    itself before the bytes are stored, closing a real CSO finding (an
+    authenticated user could otherwise upload an arbitrarily large file
+    to their own presigned key — storage-cost abuse, not stopped until
+    the worker later fails to decode it as a reasonable image).
+    Returns boto3's {"url": ..., "fields": {...}} — the client must POST
+    multipart/form-data with exactly these fields plus the file itself.
+    """
     settings = get_settings()
     public_client = _client(settings.s3_public_endpoint_url)
-    return public_client.generate_presigned_url(
-        "put_object",
-        Params={"Bucket": settings.s3_bucket, "Key": object_key},
+    return public_client.generate_presigned_post(
+        Bucket=settings.s3_bucket,
+        Key=object_key,
+        Conditions=[["content-length-range", 1, MAX_UPLOAD_BYTES]],
         ExpiresIn=UPLOAD_URL_EXPIRY_SECONDS,
     )
 

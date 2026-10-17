@@ -80,12 +80,16 @@ class AnalysisSessionCreate(BaseModel):
 
 
 class PhotoUploadTarget(BaseModel):
-    """One presigned upload slot the client PUTs the raw photo bytes to
-    directly — see apps/api/app/storage.py. Short-TTL (5 min)."""
+    """One presigned-POST upload slot the client posts the raw photo
+    bytes to directly — see apps/api/app/storage.py. Short-TTL (5 min).
+    `upload_url` + `upload_fields` together form a presigned POST
+    (multipart/form-data, with a server-enforced size cap via
+    Content-Length-Range) — not a plain PUT URL."""
 
     photo_upload_id: str
     capture_context: str
     upload_url: str
+    upload_fields: dict[str, str]
     object_storage_key: str
 
 

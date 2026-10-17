@@ -67,3 +67,35 @@ grant execute
 revoke execute
   on function public.hook_enforce_age_gate
   from authenticated, anon, public;
+
+-- Mirrors date_of_birth into app_metadata (admin-only, not user-editable
+-- via the standard /auth/v1/user endpoint) -- closes a real gap found by
+-- this project's own CSO security audit: user_metadata is GoTrue's
+-- user-self-editable field by design, so an authenticated user could
+-- PATCH /auth/v1/user to set an arbitrary date_of_birth after the fact,
+-- defeating the before-created hook above (which only runs once, at
+-- signup) with zero re-validation anywhere downstream.
+-- apps/api/app/deps.py reads date_of_birth from app_metadata, never
+-- user_metadata, so from this point on only an admin/service-role write
+-- (never a standard user token) can change the value the age gate trusts.
+create or replace function public.mirror_date_of_birth_to_app_metadata()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if new.raw_user_meta_data ? 'date_of_birth' then
+    new.raw_app_meta_data :=
+      coalesce(new.raw_app_meta_data, '{}'::jsonb)
+      || jsonb_build_object('date_of_birth', new.raw_user_meta_data ->> 'date_of_birth');
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists mirror_date_of_birth_to_app_metadata on auth.users;
+create trigger mirror_date_of_birth_to_app_metadata
+  before insert on auth.users
+  for each row
+  execute function public.mirror_date_of_birth_to_app_metadata();

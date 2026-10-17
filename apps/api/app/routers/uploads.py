@@ -92,11 +92,13 @@ def create_analysis_session(
         )
         db.add(photo)
         db.flush()
+        presigned_post = storage.generate_presigned_upload_post(object_key)
         uploads.append(
             schemas.PhotoUploadTarget(
                 photo_upload_id=str(photo.id),
                 capture_context=capture_context,
-                upload_url=storage.generate_presigned_upload_url(object_key),
+                upload_url=presigned_post["url"],
+                upload_fields=presigned_post["fields"],
                 object_storage_key=object_key,
             )
         )

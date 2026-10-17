@@ -6,7 +6,7 @@ Auth (GoTrue) issues — no live Supabase stack required.
 from __future__ import annotations
 
 import uuid
-from datetime import date, timedelta
+from datetime import date
 
 import jwt
 import pytest
@@ -31,7 +31,7 @@ def _make_token(*, date_of_birth: str | None, aud: str = "authenticated") -> str
         "email": "client@example.com",
         "aud": aud,
         "role": "authenticated",
-        "user_metadata": {"date_of_birth": date_of_birth} if date_of_birth else {},
+        "app_metadata": {"date_of_birth": date_of_birth} if date_of_birth else {},
     }
     return jwt.encode(payload, TEST_SECRET, algorithm="HS256")
 
@@ -54,6 +54,27 @@ def test_get_current_user_rejects_bad_signature():
     with pytest.raises(HTTPException) as exc_info:
         deps.get_current_user(_creds(token))
     assert exc_info.value.status_code == 401
+
+
+def test_get_current_user_ignores_user_metadata_date_of_birth():
+    """Regression test for the CSO finding: user_metadata is GoTrue's
+    self-editable field, so a tampered token carrying date_of_birth only
+    in user_metadata (never mirrored into app_metadata) must not be
+    trusted -- it should read as unset, not as the attacker-chosen value."""
+    token = jwt.encode(
+        {
+            "sub": str(uuid.uuid4()),
+            "email": "client@example.com",
+            "aud": "authenticated",
+            "role": "authenticated",
+            "user_metadata": {"date_of_birth": "2015-01-01"},
+            "app_metadata": {},
+        },
+        TEST_SECRET,
+        algorithm="HS256",
+    )
+    user = deps.get_current_user(_creds(token))
+    assert user.date_of_birth is None
 
 
 def test_get_current_user_rejects_wrong_audience():

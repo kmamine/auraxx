@@ -95,11 +95,16 @@ def main() -> None:
 
         for context, path in photo_paths.items():
             upload = uploads_by_context[context]
-            put_resp = httpx.put(
-                upload["upload_url"], content=path.read_bytes(), headers={"Content-Type": "image/jpeg"}
+            # Presigned POST (not PUT) -- see apps/api/app/storage.py's
+            # generate_presigned_upload_post; S3/MinIO enforces the
+            # Content-Length-Range condition in "fields" server-side.
+            post_resp = httpx.post(
+                upload["upload_url"],
+                data=upload["upload_fields"],
+                files={"file": (path.name, path.read_bytes(), "image/jpeg")},
             )
-            print(f"PUT {context} to presigned URL ->", put_resp.status_code)
-            put_resp.raise_for_status()
+            print(f"POST {context} to presigned URL ->", post_resp.status_code)
+            post_resp.raise_for_status()
 
             r = client.post(
                 f"/analysis-sessions/{session_id}/photos/{upload['photo_upload_id']}/complete",

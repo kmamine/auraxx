@@ -3,9 +3,16 @@
 apps/api verifies JWTs issued by the self-hosted Supabase Auth (GoTrue)
 service directly, using the shared JWT secret (HS256) — see
 infra/supabase/ and the architecture plan, section 1 (Auth) and section 7.
-date_of_birth travels in the token's `user_metadata` claim (captured at
-signup) so no DB round-trip is needed to enforce the gate on every
-request.
+date_of_birth travels in the token's `app_metadata` claim (mirrored there
+from `user_metadata` at signup by a Postgres trigger, see
+infra/supabase/volumes/db/age_gate_hook.sql) so no DB round-trip is
+needed to enforce the gate on every request.
+
+Deliberately NOT read from `user_metadata`: that field is GoTrue's
+standard user-self-editable field (PATCH /auth/v1/user), so an
+authenticated user could otherwise set an arbitrary date_of_birth after
+signup with zero re-validation. `app_metadata` is admin/service-role
+write only, so this value can't drift once the trigger sets it.
 
 This is the *second* enforcement layer, not the only one: registration
 itself is refused below 18 by a Postgres "before user created" hook
@@ -68,8 +75,8 @@ def get_current_user(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token payload"
         )
 
-    user_metadata = payload.get("user_metadata") or {}
-    dob_raw = user_metadata.get("date_of_birth")
+    app_metadata = payload.get("app_metadata") or {}
+    dob_raw = app_metadata.get("date_of_birth")
     date_of_birth = date.fromisoformat(dob_raw) if dob_raw else None
 
     return CurrentUser(id=user_id, email=payload.get("email"), date_of_birth=date_of_birth)
